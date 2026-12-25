@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import Login from './Login';
 import EsqueciSenha from './EsqueciSenha'; 
 import FormVistoria from './FormVistoria';
@@ -14,7 +16,6 @@ import CheckCar from './CheckCar';
 import FormCadastroUsuario from './FormCadastroUsuario';
 
 export default function App() {
-  const [conversaAtivaId, setConversaAtivaId] = useState(null);
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [abaAtiva, setAbaAtiva] = useState('nova');
@@ -27,9 +28,6 @@ export default function App() {
   const [modoAtualizarSenha, setModoAtualizarSenha] = useState(false);
   const [novaSenha, setNovaSenha] = useState('');
   const [atualizando, setAtualizando] = useState(false);
-  const [salaAtivaGlobal, setSalaAtivaGlobal] = useState(null);
-  const [contatoAtivoGlobal, setContatoAtivoGlobal] = useState(null);
-  const [mensagensGlobais, setMensagensGlobais] = useState([]);
   const emailAdmin = import.meta.env.VITE_EMAIL_AD || "";
 
   // 1. Ciclo de Vida: Monitoramento da Sessão de Autenticação
@@ -66,6 +64,47 @@ export default function App() {
       }
       subscription.unsubscribe();
     };
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const processarUrl = async (url) => {
+      try {
+        const parsed = new URL(url);
+        const params = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+        const code = parsed.searchParams.get('code') || params.get('code');
+        const accessToken = params.get('access_token');
+        const refreshToken = params.get('refresh_token');
+
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        } else if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken
+          });
+          if (error) throw error;
+        } else {
+          return;
+        }
+
+        setModoAtualizarSenha(true);
+      } catch (error) {
+        console.error('Falha ao restaurar a sessão de recuperação:', error);
+      }
+    };
+
+    CapacitorApp.getLaunchUrl().then((result) => {
+      if (result?.url) processarUrl(result.url);
+    });
+
+    let handle;
+    CapacitorApp.addListener('appUrlOpen', ({ url }) => processarUrl(url))
+      .then(listener => { handle = listener; });
+
+    return () => handle?.remove();
   }, []);
 
   // 2. Sincronização Arquitetural: Busca o Perfil Real no Banco Local pelo E-mail logado
@@ -155,9 +194,9 @@ export default function App() {
     : (userEmail === (emailAdmin ? emailAdmin.toLowerCase().trim() : ""));
 
   return (
-    <div style={s.appWrapper}>
+    <div style={s.appWrapper} className="app-shell">
       {/* HEADER PREMIUM */}
-      <header style={s.header}>
+      <header style={s.header} className="app-header">
         <div style={s.userInfo}>
           <span style={{ 
             ...s.badge, 
@@ -166,7 +205,7 @@ export default function App() {
           }}>
             {isAdmin ? "GESTOR" : "EQUIPE"}
           </span>
-          <span style={s.userEmailText}>
+          <span style={s.userEmailText} className="app-user-email">
             {userEmail} {perfilDb?.empresaNome ? `(${perfilDb.empresaNome.toUpperCase()})` : ''}
           </span>
         </div>
@@ -181,7 +220,7 @@ export default function App() {
       </header>
 
       {/* NAVEGAÇÃO ESTILO TABS MODERNAS */}
-      <nav style={s.nav}>
+      <nav style={s.nav} className="app-nav">
         <button 
           onClick={() => setAbaAtiva('nova')} 
           style={abaAtiva === 'nova' ? s.tabActive : s.tab}

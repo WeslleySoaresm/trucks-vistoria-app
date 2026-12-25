@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "wsVkrw7o9Jg=",
+  "dgSpecHash": "4PnE/j7iG4U=",
   "success": true,
   "projectFilePath": "/Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.Infrastructure/TrucksVistoria.Infrastructure.csproj",
   "expectedPackageFiles": [
@@ -44,7 +44,9 @@
     "/Users/weslleysoares/.nuget/packages/system.reflection.metadata/7.0.0/system.reflection.metadata.7.0.0.nupkg.sha512",
     "/Users/weslleysoares/.nuget/packages/system.runtime.compilerservices.unsafe/6.0.0/system.runtime.compilerservices.unsafe.6.0.0.nupkg.sha512",
     "/Users/weslleysoares/.nuget/packages/system.text.json/9.0.2/system.text.json.9.0.2.nupkg.sha512",
-    "/Users/weslleysoares/.nuget/packages/system.threading.channels/7.0.0/system.threading.channels.7.0.0.nupkg.sha512"
+    "/Users/weslleysoares/.nuget/packages/system.threading.channels/7.0.0/system.threading.channels.7.0.0.nupkg.sha512",
+    "/Users/weslleysoares/.nuget/packages/microsoft.netcore.app.ref/9.0.23/microsoft.netcore.app.ref.9.0.23.nupkg.sha512",
+    "/Users/weslleysoares/.nuget/packages/microsoft.aspnetcore.app.ref/9.0.23/microsoft.aspnetcore.app.ref.9.0.23.nupkg.sha512"
   ],
   "logs": []
 }

@@ -266,3 +266,7 @@
 /Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/TrucksVistoria.API.pdb
 /Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/TrucksVistoria.API.genruntimeconfig.cache
 /Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/ref/TrucksVistoria.API.dll
+/Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/rpswa.dswa.cache.json
+/Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/rjimswa.dswa.cache.json
+/Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/rjsmrazor.dswa.cache.json
+/Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/rjsmcshtml.dswa.cache.json

@@ -2,20 +2,26 @@ import React, { useState, useRef, useEffect } from 'react';
 import { supabase } from './supabaseClient'; 
 import { otimizarImagem } from './utils/compressor';
 import { Camera, Search, Plus, CheckCircle2, XCircle, ArrowRight, WifiOff, Car, User, Settings, ClipboardList } from 'lucide-react';
+import { getCurrentLocation, isDeviceOnline } from './utils/mobileRuntime';
+import { buscarRascunho, excluirRascunho, salvarRascunho } from './utils/vistoriaDraft';
 
 const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
+const criarIdFoto = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export default function FormVistoria({ user }) {
   const [loading, setLoading] = useState(false);
+  const [online, setOnline] = useState(navigator.onLine);
   const [placa, setPlaca] = useState('');
   const [cliente, setCliente] = useState(''); 
   const [equipe, setEquipe] = useState('');
   const [observacao, setObservacao] = useState('');
   const [tipoServico, setTipoServico] = useState('');
   const [status, setStatus] = useState('inicial'); 
-  const [fotosOtimizadas, setFotosOtimizadas] = useState([]); 
+  const [fotosCapturadas, setFotosCapturadas] = useState([]);
   const [previews, setPreviews] = useState([]); 
+  const [rascunhoCarregado, setRascunhoCarregado] = useState(false);
   const fileInputRef = useRef(null);
+  const chaveRascunho = `usuario:${user?.id || 'anonimo'}`;
 
   // NOTIFICAÇÃO CENTRALIZADA
   const [notificacao, setNotificacao] = useState({ exibir: false, tipo: '', mensagem: '' });
@@ -42,6 +48,78 @@ export default function FormVistoria({ user }) {
       setNotificacao({ exibir: false, tipo: '', mensagem: '' });
     }, 3500);
   };
+
+  useEffect(() => {
+    let ativo = true;
+
+    async function restaurarRascunho() {
+      try {
+        const rascunho = await buscarRascunho(chaveRascunho);
+        if (!ativo || !rascunho) return;
+
+        const fotos = Array.isArray(rascunho.fotos) ? rascunho.fotos.filter(foto => foto?.blob) : [];
+        setPlaca(rascunho.placa || '');
+        setCliente(rascunho.cliente || '');
+        setEquipe(rascunho.equipe || '');
+        setObservacao(rascunho.observacao || '');
+        setTipoServico(rascunho.tipoServico || '');
+        setStatus(rascunho.status || 'inicial');
+        setTermoBusca(rascunho.cliente || '');
+        setFotosCapturadas(fotos);
+        setPreviews(fotos.map(foto => URL.createObjectURL(foto.blob)));
+
+        if (fotos.length > 0) {
+          dispararNotificacao('sucesso', `${fotos.length} foto(s) restaurada(s) do armazenamento do aparelho.`);
+        }
+      } catch (error) {
+        console.error('Erro ao restaurar rascunho local:', error);
+        dispararNotificacao('erro', 'Não foi possível restaurar a vistoria salva neste aparelho.');
+      } finally {
+        if (ativo) setRascunhoCarregado(true);
+      }
+    }
+
+    restaurarRascunho();
+    return () => {
+      ativo = false;
+    };
+  }, [chaveRascunho]);
+
+  useEffect(() => {
+    if (!rascunhoCarregado) return;
+
+    const temporizador = setTimeout(async () => {
+      try {
+        const rascunhoVazio = fotosCapturadas.length === 0
+          && !placa.trim()
+          && !cliente.trim()
+          && !equipe
+          && !observacao.trim()
+          && !tipoServico;
+
+        if (rascunhoVazio) {
+          await excluirRascunho(chaveRascunho);
+          return;
+        }
+
+        await salvarRascunho(chaveRascunho, {
+          placa,
+          cliente,
+          equipe,
+          observacao,
+          tipoServico,
+          status,
+          fotos: fotosCapturadas,
+          atualizadoEm: new Date().toISOString()
+        });
+      } catch (error) {
+        console.error('Erro ao salvar rascunho local:', error);
+        dispararNotificacao('erro', 'A vistoria não foi salva no aparelho. Verifique o espaço de armazenamento.');
+      }
+    }, 300);
+
+    return () => clearTimeout(temporizador);
+  }, [rascunhoCarregado, chaveRascunho, placa, cliente, equipe, observacao, tipoServico, status, fotosCapturadas]);
 
   useEffect(() => {
     function escutarCliqueFora(event) {
@@ -76,8 +154,13 @@ export default function FormVistoria({ user }) {
 
   // LÓGICA DE ENGENHARIA DE DADOS: AGENTE DE SINCRONIZAÇÃO AUTOMÁTICA (OFFLINE -> ONLINE)
   useEffect(() => {
+    const atualizarConexao = async () => {
+      setOnline(await isDeviceOnline());
+    };
+
     const processarFilaOffline = async () => {
-      if (!navigator.onLine) return;
+      if (!(await isDeviceOnline())) return;
+      setOnline(true);
       
       const fila = JSON.parse(localStorage.getItem('fila_vistorias_offline') || '[]');
       if (fila.length === 0) return;
@@ -137,7 +220,13 @@ export default function FormVistoria({ user }) {
 
     // Fica escutando as mudanças de rede do celular do funcionário em tempo real
     window.addEventListener('online', processarFilaOffline);
-    return () => window.removeEventListener('online', processarFilaOffline);
+    window.addEventListener('offline', atualizarConexao);
+    atualizarConexao();
+    processarFilaOffline();
+    return () => {
+      window.removeEventListener('online', processarFilaOffline);
+      window.removeEventListener('offline', atualizarConexao);
+    };
   }, []);
 
   const clientesFiltrados = clientesLista.filter(cli =>
@@ -199,32 +288,85 @@ export default function FormVistoria({ user }) {
   const manipularFotos = async (e) => {
     const arquivos = Array.from(e.target.files);
     if (arquivos.length === 0) return;
-    if (fotosOtimizadas.length + arquivos.length > 10) {
+    if (fotosCapturadas.length + arquivos.length > 10) {
       dispararNotificacao('erro', 'Limite máximo de 10 fotos atingido.');
       return;
     }
 
     setLoading(true);
     try {
+      let fotosAtualizadas = [...fotosCapturadas];
+
       for (const arquivo of arquivos) {
         const otimizada = await otimizarImagem(arquivo);
-        const novoPreview = URL.createObjectURL(otimizada);
-        setFotosOtimizadas(prev => [...prev, otimizada]);
-        setPreviews(prev => [...prev, novoPreview]);
+        const novaFoto = { id: criarIdFoto(), blob: otimizada, storagePath: null };
+        fotosAtualizadas = [...fotosAtualizadas, novaFoto];
+
+        // A gravação local acontece antes do upload para que a foto sobreviva a uma queda.
+        await salvarRascunho(chaveRascunho, {
+          placa,
+          cliente,
+          equipe,
+          observacao,
+          tipoServico,
+          status,
+          fotos: fotosAtualizadas,
+          atualizadoEm: new Date().toISOString()
+        });
+
+        setFotosCapturadas(fotosAtualizadas);
+        setPreviews(prev => [...prev, URL.createObjectURL(otimizada)]);
+
+        if (await isDeviceOnline()) {
+          const fileName = `rascunhos/${user?.id || 'anonimo'}/${novaFoto.id}.jpg`;
+          const { data: upData, error: upError } = await supabase.storage
+            .from('vistorias')
+            .upload(fileName, otimizada);
+
+          if (upError) {
+            console.warn('Foto salva no aparelho, mas o upload imediato falhou:', upError);
+            dispararNotificacao('erro', 'Foto segura no aparelho; o envio ficará pendente.');
+          } else {
+            novaFoto.storagePath = upData.path;
+            await salvarRascunho(chaveRascunho, {
+              placa,
+              cliente,
+              equipe,
+              observacao,
+              tipoServico,
+              status,
+              fotos: fotosAtualizadas,
+              atualizadoEm: new Date().toISOString()
+            });
+          }
+        }
+
         await new Promise(resolve => setTimeout(resolve, 600));
       }
-    } catch (err) {
-      dispararNotificacao('erro', 'O celular ficou sem memória. Envie as fotos uma a uma.');
+    } catch (error) {
+      console.error('Erro ao capturar e persistir foto:', error);
+      dispararNotificacao('erro', 'Não foi possível guardar a foto no aparelho. Verifique o espaço disponível.');
     } finally {
       setLoading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
-  const removerFoto = (index) => {
+  const removerFoto = async (index) => {
+    const fotoRemovida = fotosCapturadas[index];
     URL.revokeObjectURL(previews[index]);
-    setFotosOtimizadas(prev => prev.filter((_, i) => i !== index));
+    setFotosCapturadas(prev => prev.filter((_, i) => i !== index));
     setPreviews(prev => prev.filter((_, i) => i !== index));
+
+    if (fotoRemovida?.storagePath) {
+      const { error } = await supabase.storage
+        .from('vistorias')
+        .remove([fotoRemovida.storagePath]);
+
+      if (error) {
+        console.error('Não foi possível remover a foto do storage:', error);
+      }
+    }
   };
 
   // FUNÇÃO DE CONVERSÃO DE ARQUIVO PARA STRING BASE64 (ESSENCIAL PARA CACHE LOCAL)
@@ -238,7 +380,7 @@ export default function FormVistoria({ user }) {
   const finalizarVistoria = async () => {
     const nomeClienteFinal = cliente.trim().toUpperCase();
 
-    if (!placa.trim() || fotosOtimizadas.length === 0 || !equipe || !tipoServico || !nomeClienteFinal || nomeClienteFinal === "NÃO INFORMADO") {
+    if (!placa.trim() || fotosCapturadas.length === 0 || !equipe || !tipoServico || !nomeClienteFinal || nomeClienteFinal === "NÃO INFORMADO") {
       dispararNotificacao('erro', 'Preencha todos os campos e adicione ao menos 1 foto.');
       return;
     }
@@ -248,11 +390,8 @@ export default function FormVistoria({ user }) {
     // Captura GPS resiliente
     let localizacao = "Não autorizada";
     try {
-      const pos = await new Promise((res, rej) => {
-        navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4000, enableHighAccuracy: false });
-      });
-      localizacao = `${pos.coords.latitude},${pos.coords.longitude}`;
-    } catch (e) { console.warn("GPS indisponível."); }
+      localizacao = await getCurrentLocation();
+    } catch (e) { console.warn("GPS indisponível.", e); }
 
     const placaFormatada = placa.trim().toUpperCase();
     const usuarioIdFinal = user?.id && user.id !== "Sistema" ? user.id : "3fa85f64-5717-4562-b3fc-2c963f66afa6";
@@ -271,12 +410,12 @@ export default function FormVistoria({ user }) {
     };
 
     // INTERCEPTADOR OFFLINE SE O SMARTPHONE FICAR SEM INTERNET
-    if (!navigator.onLine) {
+    if (!(await isDeviceOnline())) {
       try {
         // Converte o pacote de fotos binárias para strings persistentes em localStorage
         const fotosConvertidas = [];
-        for (const foto of fotosOtimizadas) {
-          const b64 = await converterParaBase64(foto);
+        for (const foto of fotosCapturadas) {
+          const b64 = await converterParaBase64(foto.blob);
           fotosConvertidas.push(b64);
         }
 
@@ -294,8 +433,9 @@ export default function FormVistoria({ user }) {
         // Reseta o formulário limpando a memória com segurança
         previews.forEach(url => URL.revokeObjectURL(url));
         setPlaca(''); setCliente(''); setObservacao(''); setEquipe(''); setTipoServico(''); setStatus('inicial');
-        setFotosOtimizadas([]); setPreviews([]); setTermoBusca(''); setInputNovoCliente(''); setModoNovoCliente(false);
-      } catch (err) {
+        setFotosCapturadas([]); setPreviews([]); setTermoBusca(''); setInputNovoCliente(''); setModoNovoCliente(false);
+        await excluirRascunho(chaveRascunho);
+      } catch {
         dispararNotificacao('erro', 'Erro de persistência local ao salvar offline.');
       } finally {
         setLoading(false);
@@ -307,16 +447,18 @@ export default function FormVistoria({ user }) {
     try {
       const urlsFotosParaBanco = [];
 
-      for (let i = 0; i < fotosOtimizadas.length; i++) {
-        const foto = fotosOtimizadas[i];
-        const fileName = `${placaFormatada}_${Date.now()}_${i}.jpg`;
-        
+      for (const foto of fotosCapturadas) {
+        if (foto.storagePath) {
+          urlsFotosParaBanco.push(foto.storagePath);
+          continue;
+        }
+
+        const fileName = `rascunhos/${user?.id || 'anonimo'}/${foto.id}.jpg`;
         const { data: upData, error: upError } = await supabase.storage
           .from('vistorias')
-          .upload(fileName, foto);
-
+          .upload(fileName, foto.blob);
         if (upError) throw upError;
-        urlsFotosParaBanco.push(upData.path); 
+        urlsFotosParaBanco.push(upData.path);
       }
 
       const payloadFinal = {
@@ -343,8 +485,9 @@ export default function FormVistoria({ user }) {
 
       previews.forEach(url => URL.revokeObjectURL(url));
       setPlaca(''); setCliente(''); setObservacao(''); setEquipe(''); setTipoServico(''); setStatus('inicial');
-      setFotosOtimizadas([]); setPreviews([]);
+      setFotosCapturadas([]); setPreviews([]);
       setTermoBusca(''); setInputNovoCliente(''); setModoNovoCliente(false);
+      await excluirRascunho(chaveRascunho);
 
     } catch (err) {
       console.error("Erro fatal:", err);
@@ -512,12 +655,12 @@ export default function FormVistoria({ user }) {
 
         {/* BOTÃO DE SUBMISSÃO INTEGRADO */}
         <div style={styles.footerButtonArea}>
-          <button onClick={finalizarVistoria} disabled={loading || fotosOtimizadas.length === 0} style={loading ? styles.btnDisabled : styles.btnSend}>
+          <button onClick={finalizarVistoria} disabled={loading || fotosCapturadas.length === 0} style={loading ? styles.btnDisabled : styles.btnSend}>
             {loading ? "ENVIANDO DADOS..." : (
-              !navigator.onLine ? (
-                <><WifiOff size={20} /> SALVAR OFFLINE ({fotosOtimizadas.length}/10)</>
+              !online ? (
+                <><WifiOff size={20} /> SALVAR OFFLINE ({fotosCapturadas.length}/10)</>
               ) : (
-                <><CheckCircle2 size={20} /> FINALIZAR INSPEÇÃO ({fotosOtimizadas.length}/10)</>
+                <><CheckCircle2 size={20} /> FINALIZAR INSPEÇÃO ({fotosCapturadas.length}/10)</>
               )
             )}
           </button>

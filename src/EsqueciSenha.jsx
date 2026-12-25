@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from './supabaseClient'; // Importa seu cliente configurado
 import { Loader2, CheckCircle2, XCircle, ArrowLeft } from 'lucide-react';
+import { isNativeApp } from './utils/mobileRuntime';
 
 export default function EsqueciSenha({ aoVoltar }) {
   const [email, setEmail] = useState('');
@@ -27,7 +28,9 @@ export default function EsqueciSenha({ aoVoltar }) {
       // O Supabase envia um e-mail com um token de recuperação.
       // Substitua a URL abaixo pela URL oficial onde seu app roda (ex: Vercel)
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: 'https://trucks-vistoria-app.vercel.app/atualizar-senha',
+        redirectTo: isNativeApp
+          ? 'com.checkfrota.app://atualizar-senha'
+          : 'https://trucks-vistoria-app.vercel.app/atualizar-senha',
       });
 
       if (error) throw error;

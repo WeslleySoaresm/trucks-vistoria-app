@@ -1,0 +1,11 @@
+{
+  "appId": "com.checkfrota.app",
+  "appName": "CheckFrota",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "always"
+  },
+  "android": {
+    "backgroundColor": "#0f172a"
+  }
+}

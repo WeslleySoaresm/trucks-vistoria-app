@@ -55,6 +55,9 @@
 
 body {
   margin: 0;
+  background: #1a202c;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #root {
@@ -67,6 +70,102 @@ body {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.checkcar-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  #root {
+    width: 100%;
+    border-inline: 0;
+  }
+
+  .app-shell {
+    min-height: 100svh !important;
+  }
+
+  .app-header {
+    padding: max(10px, env(safe-area-inset-top)) 12px 10px !important;
+  }
+
+  .app-header .app-user-email {
+    max-width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-nav {
+    margin: 8px 0 12px !important;
+    border-radius: 0 !important;
+    padding-inline: 8px !important;
+    scrollbar-width: none;
+  }
+
+  .app-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  main {
+    padding-bottom: max(30px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .checkcar-header-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .checkcar-header-row > button {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .checkcar-split-layout {
+    gap: 12px !important;
+  }
+
+  .checkcar-column {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  .checkcar-tires-table {
+    table-layout: fixed;
+  }
+
+  .checkcar-tires-table th:first-child {
+    width: 36%;
+  }
+
+  .checkcar-tires-table td,
+  .checkcar-tires-table input {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .checkcar-checklist [style*="padding: 7px 0"] {
+    gap: 8px;
+  }
+}
+
+.native-app input,
+.native-app select,
+.native-app textarea {
+  font-size: 16px;
 }
 
 h1,

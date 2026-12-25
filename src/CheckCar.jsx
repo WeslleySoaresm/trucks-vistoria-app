@@ -166,7 +166,7 @@ export default function CheckCar({ user }) {
   return (
     <div style={styles.container}>
       <div style={styles.header}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+        <div className="checkcar-header-row">
           <div>
             <h2 style={styles.title}>Checklist de Entrada (C.F)</h2>
             <span style={styles.subtitle}>Inspeção Pericial Dinâmica do Veículo</span>
@@ -235,8 +235,8 @@ export default function CheckCar({ user }) {
         </div>
       </div>
 
-      <div style={styles.splitLayout}>
-        <div style={styles.leftColumn}>
+      <div style={styles.splitLayout} className="checkcar-split-layout">
+        <div style={styles.leftColumn} className="checkcar-column">
           <div style={styles.cardInternal}>
             <div style={styles.cardHeader}><Gauge size={18} color="#60a5fa" /> Nível de Combustível</div>
             <div style={styles.combustivelFlex}>
@@ -309,7 +309,7 @@ export default function CheckCar({ user }) {
 
           <div style={styles.cardInternal}>
             <div style={styles.cardHeader}><Info size={16} color="#60a5fa" /> Verificação de Pneus</div>
-            <table style={styles.tablePneus}>
+            <table style={styles.tablePneus} className="checkcar-tires-table">
               <thead>
                 <tr>
                   <th style={styles.th}>PNEU</th>
@@ -350,7 +350,7 @@ export default function CheckCar({ user }) {
           </div>
         </div>
 
-        <div style={styles.checklistItensBox}>
+        <div style={styles.checklistItensBox} className="checkcar-column checkcar-checklist">
           <div style={styles.cardHeader}><Info size={18} color="#10b981" /> Itens de Vistoria e Verificação</div>
           <div style={styles.scrollChecklist}>
             {itensVistoriaLista.map(item => (
