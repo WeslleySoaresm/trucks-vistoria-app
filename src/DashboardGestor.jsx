@@ -337,7 +337,7 @@ export default function DashboardGestor() {
                     <span style={{color: '#cbd5e0'}}>{servico}</span>
                     <span style={{fontWeight: 'bold', color: '#63b3ed'}}>{qtd}</span>
                   </div>
-                  <div style={{background: '#0f172a', height: '6px', borderRadius: '3px', overflow: 'hidden'}}>
+                  <div style={{background: 'var(--surface)', height: '6px', borderRadius: '3px', overflow: 'hidden'}}>
                     <div style={{background: '#63b3ed', height: '100%', width: `${(qtd / maxServicos) * 100}%`}} />
                   </div>
                 </div>
@@ -418,30 +418,30 @@ export default function DashboardGestor() {
 }
 
 const styles = {
-  container: { padding: '20px', background: '#0f172a', minHeight: '100vh', color: '#fff', fontFamily: '"Inter", sans-serif', position: 'relative' },
+  container: { padding: '20px', background: 'var(--surface)', minHeight: '100vh', color: '#fff', fontFamily: '"Inter", sans-serif', position: 'relative' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '25px', gap: '10px' },
   title: { display: 'flex', alignItems: 'center', gap: '10px', margin: 0, fontSize: '22px', fontWeight: '800' },
   subtitle: { margin: '4px 0 0 0', color: '#94a3b8', fontSize: '13px' },
   btnAtualizar: { display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(99, 179, 237, 0.15)', color: '#63b3ed', border: '1px solid #63b3ed', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' },
   kpiGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '15px', marginBottom: '25px' },
-  kpiCard: { background: '#1e293b', padding: '15px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' },
+  kpiCard: { background: 'var(--surface)', padding: '15px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)' },
   kpiHeader: { display: 'flex', alignItems: 'center', gap: '8px', color: '#94a3b8', fontSize: '12px', fontWeight: '600' },
   kpiValue: { display: 'block', fontSize: '26px', fontWeight: 'bold', marginTop: '10px', color: '#fff' },
-  sectionCard: { background: '#1e293b', padding: '20px', borderRadius: '16px', marginBottom: '25px', border: '1px solid rgba(255,255,255,0.05)' },
+  sectionCard: { background: 'var(--surface)', padding: '20px', borderRadius: '16px', marginBottom: '25px', border: '1px solid rgba(255,255,255,0.05)' },
   sectionTitle: { display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 15px 0', fontSize: '14px', color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px' },
   rankingContainer: { display: 'flex', flexDirection: 'column', gap: '12px' },
   rankingRow: { display: 'flex', alignItems: 'center', gap: '15px' },
   rankingLabel: { width: '90px', fontSize: '13px', color: '#cbd5e0' },
-  barWrapper: { flex: 1, background: '#0f172a', height: '10px', borderRadius: '5px', overflow: 'hidden' },
+  barWrapper: { flex: 1, background: 'var(--surface)', height: '10px', borderRadius: '5px', overflow: 'hidden' },
   barFill: { height: '100%', background: '#63b3ed', borderRadius: '5px', transition: 'width 0.4s ease' },
   rankingCount: { width: '55px', textAlign: 'right', fontSize: '13px', color: '#94a3b8', fontWeight: 'bold' },
   filterSection: { display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '25px' },
   searchBox: { position: 'relative', width: '100%' },
   searchIcon: { position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' },
-  inputBusca: { width: '100%', padding: '12px 12px 12px 42px', borderRadius: '12px', background: '#1e293b', border: '1px solid rgba(255,255,255,0.05)', color: '#fff', fontSize: '15px', outline: 'none', boxSizing: 'border-box' },
+  inputBusca: { width: '100%', padding: '12px 12px 12px 42px', borderRadius: '12px', background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.05)', color: '#fff', fontSize: '15px', outline: 'none', boxSizing: 'border-box' },
   selectGroup: { display: 'flex', gap: '10px' },
-  selectFiltragem: { flex: 1, padding: '12px', borderRadius: '12px', background: '#1e293b', border: '1px solid rgba(255,255,255,0.05)', color: '#fff', fontSize: '14px', outline: 'none' },
-  tableCard: { background: '#1e293b', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.05)', marginBottom: '25px' },
+  selectFiltragem: { flex: 1, padding: '12px', borderRadius: '12px', background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.05)', color: '#fff', fontSize: '14px', outline: 'none' },
+  tableCard: { background: 'var(--surface)', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.05)', marginBottom: '25px' },
   tableWrapper: { overflowX: 'auto', width: '100%' },
   table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left' },
   th: { padding: '12px 20px', color: '#94a3b8', fontSize: '11px', fontWeight: 'bold', textTransform: 'uppercase', background: 'rgba(0,0,0,0.1)' },
@@ -452,7 +452,7 @@ const styles = {
   
   // DESIGN SISTEMÁTICO DOS NOVOS ELEMENTOS SOLICITADOS
   chartsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '40px' },
-  chartCard: { background: '#1e293b', padding: '20px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' },
+  chartCard: { background: 'var(--surface)', padding: '20px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' },
   chartTitle: { display: 'flex', alignItems: 'center', gap: '6px', margin: '0 0 15px 0', fontSize: '13px', color: '#94a3b8', fontWeight: 'bold', textTransform: 'uppercase' },
   pieContainer: { display: 'flex', flexDirection: 'column', gap: '4px' },
   pieRow: { display: 'flex', alignItems: 'center', fontSize: '13px' },

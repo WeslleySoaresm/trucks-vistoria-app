@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
 import Login from './Login';
 import EsqueciSenha from './EsqueciSenha'; 
 import FormVistoria from './FormVistoria';
@@ -105,17 +106,20 @@ export default function App() {
         if (code) {
           const { error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) throw error;
+          await Browser.close();
         } else if (accessToken && refreshToken) {
           const { error } = await supabase.auth.setSession({
             access_token: accessToken,
             refresh_token: refreshToken
           });
           if (error) throw error;
+          await Browser.close();
         } else {
           return;
         }
 
-        setModoAtualizarSenha(true);
+        const tipo = parsed.searchParams.get('type') || params.get('type');
+        if (tipo === 'recovery') setModoAtualizarSenha(true);
       } catch (error) {
         console.error('Falha ao restaurar a sessão de recuperação:', error);
       }
@@ -193,7 +197,7 @@ export default function App() {
   if (modoAtualizarSenha) {
     return (
       <div style={s.loadingScreen}>
-        <form onSubmit={handleAtualizarSenha} style={{ background: 'rgba(30, 41, 59, 0.95)', padding: '30px', borderRadius: '20px', maxWidth: '400px', width: '100%', border: '1px solid rgba(255,255,255,0.05)' }}>
+        <form onSubmit={handleAtualizarSenha} style={{ background: 'var(--surface-glass)', padding: '30px', borderRadius: '20px', maxWidth: '400px', width: '100%', border: '1px solid rgba(255,255,255,0.05)' }}>
           <h2 style={{ marginBottom: '10px', color: '#fff', fontSize: '24px', fontWeight: 'bold' }}>Definir Nova Senha</h2>
           <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '20px', lineHeight: '1.5' }}>Digite a sua nova senha de acesso abaixo.</p>
           <input
@@ -202,7 +206,7 @@ export default function App() {
             value={novaSenha}
             onChange={(e) => setNovaSenha(e.target.value)}
             required
-            style={{ width: '100%', padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', backgroundColor: '#0f172a', color: '#fff', marginBottom: '20px', boxSizing: 'border-box', fontSize: '15px', outline: 'none' }}
+            style={{ width: '100%', padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.1)', background: 'var(--surface)', color: '#fff', marginBottom: '20px', boxSizing: 'border-box', fontSize: '15px', outline: 'none' }}
           />
           <button type="submit" disabled={atualizando} style={{ width: '100%', padding: '14px', backgroundColor: '#3182ce', color: '#fff', border: 'none', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer', fontSize: '14px' }}>
             {atualizando ? "SALVANDO..." : "ATUALIZAR SENHA"}
@@ -231,6 +235,7 @@ export default function App() {
       {/* HEADER PREMIUM */}
       <header style={s.header} className="app-header">
         <div style={s.userInfo}>
+          <span className="app-brand">CHECK<span>FROTA</span></span>
           <span style={{ 
             ...s.badge, 
             backgroundColor: isAdmin ? '#d4af37' : '#3182ce',
@@ -333,7 +338,7 @@ export default function App() {
       </nav>
 
       {/* CONTEÚDO PRINCIPAL */}
-      <main style={s.mainContent}>
+      <main style={s.mainContent} className="app-content">
         {abaAtiva === 'nova' && <FormVistoria user={session.user} />}
 
         {abaAtiva === 'admin' && isAdmin && (
@@ -370,14 +375,14 @@ export default function App() {
 }
 
 const s = {
-  appWrapper: { minHeight: '100vh', backgroundColor: '#1a202c', display: 'flex', flexDirection: 'column', fontFamily: '"Inter", sans-serif' },
-  loadingScreen: { minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box', backgroundColor: '#1a202c', color: '#fff', fontSize: '18px' },
-  header: { background: 'rgba(30, 41, 59, 0.8)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.05)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100 },
+  appWrapper: { minHeight: '100vh', backgroundColor: 'var(--app-bg)', display: 'flex', flexDirection: 'column', fontFamily: '"Inter", sans-serif' },
+  loadingScreen: { minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box', backgroundColor: 'var(--app-bg)', color: 'var(--text)', fontSize: '18px' },
+  header: { background: 'var(--surface-glass)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.05)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100 },
   userInfo: { display: 'flex', flexDirection: 'column', gap: '4px' },
   userEmailText: { color: '#a0aec0', fontSize: '13px', fontWeight: '500' },
   badge: { fontSize: '10px', color: '#fff', padding: '2px 8px', borderRadius: '6px', fontWeight: '900', width: 'fit-content', letterSpacing: '0.5px' },
   btnLogout: { background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s' },
-  nav: { display: 'flex', background: 'rgba(30, 41, 59, 0.5)', padding: '8px', margin: '15px', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.05)', gap: '8px', overflowX: 'auto' },
+  nav: { display: 'flex', background: 'var(--surface-glass)', padding: '8px', margin: '15px', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.05)', gap: '8px', overflowX: 'auto' },
   tab: { flex: 1, padding: '12px', border: 'none', background: 'transparent', color: '#718096', fontWeight: '700', cursor: 'pointer', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '11px', transition: 'all 0.3s', minWidth: '60px' },
   tabActive: { flex: 1, padding: '12px', border: 'none', background: '#3182ce', color: '#fff', fontWeight: '700', cursor: 'pointer', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '11px', boxShadow: '0 4px 15px rgba(49, 130, 206, 0.4)', transition: 'all 0.3s', minWidth: '60px' },
   mainContent: { padding: '0 15px 30px 15px', flex: 1, maxWidth: '1200px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }
