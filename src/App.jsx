@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import Login from './Login';
 import EsqueciSenha from './EsqueciSenha'; 
 import FormVistoria from './FormVistoria';
@@ -13,11 +15,35 @@ import CheckCar from './CheckCar';
 
 import FormCadastroUsuario from './FormCadastroUsuario';
 
+const abaSalva = () => {
+  try {
+    return localStorage.getItem('checkfrota:aba-atual') || 'nova';
+  } catch {
+    return 'nova';
+  }
+};
+
+function TelaCarregamento({ mensagem }) {
+  return (
+    <div style={s.loadingScreen}>
+      <div className="sync-loading-card" role="status" aria-live="polite">
+        <p className="sync-loading-message">{mensagem}</p>
+        <div
+          className="sync-progress-track"
+          role="progressbar"
+          aria-label={mensagem}
+        >
+          <span className="sync-progress-bar" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
-  const [conversaAtivaId, setConversaAtivaId] = useState(null);
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [abaAtiva, setAbaAtiva] = useState('nova');
+  const [abaAtiva, setAbaAtiva] = useState(abaSalva);
   const [telaRecuperacao, setTelaRecuperacao] = useState(false); 
   
   // 💾 ESTADO PARA O PERFIL OFICIAL DO POSTGRESQL (Evita injeções e gambiarras)
@@ -27,9 +53,6 @@ export default function App() {
   const [modoAtualizarSenha, setModoAtualizarSenha] = useState(false);
   const [novaSenha, setNovaSenha] = useState('');
   const [atualizando, setAtualizando] = useState(false);
-  const [salaAtivaGlobal, setSalaAtivaGlobal] = useState(null);
-  const [contatoAtivoGlobal, setContatoAtivoGlobal] = useState(null);
-  const [mensagensGlobais, setMensagensGlobais] = useState([]);
   const emailAdmin = import.meta.env.VITE_EMAIL_AD || "";
 
   // 1. Ciclo de Vida: Monitoramento da Sessão de Autenticação
@@ -67,6 +90,55 @@ export default function App() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const processarUrl = async (url) => {
+      try {
+        const parsed = new URL(url);
+        const params = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+        const code = parsed.searchParams.get('code') || params.get('code');
+        const accessToken = params.get('access_token');
+        const refreshToken = params.get('refresh_token');
+
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        } else if (accessToken && refreshToken) {
+          const { error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken
+          });
+          if (error) throw error;
+        } else {
+          return;
+        }
+
+        setModoAtualizarSenha(true);
+      } catch (error) {
+        console.error('Falha ao restaurar a sessão de recuperação:', error);
+      }
+    };
+
+    CapacitorApp.getLaunchUrl().then((result) => {
+      if (result?.url) processarUrl(result.url);
+    });
+
+    let handle;
+    CapacitorApp.addListener('appUrlOpen', ({ url }) => processarUrl(url))
+      .then(listener => { handle = listener; });
+
+    return () => handle?.remove();
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('checkfrota:aba-atual', abaAtiva);
+    } catch (error) {
+      console.warn('Não foi possível salvar a tela atual:', error);
+    }
+  }, [abaAtiva]);
 
   // 2. Sincronização Arquitetural: Busca o Perfil Real no Banco Local pelo E-mail logado
   useEffect(() => {
@@ -115,8 +187,8 @@ export default function App() {
     }
   };
 
-  if (loading) return <div style={s.loadingScreen}>Iniciando sistema...</div>;
-  if (carregandoPerfil) return <div style={s.loadingScreen}>Sincronizando dados com o servidor...</div>;
+  if (loading) return <TelaCarregamento mensagem="Iniciando sistema..." />;
+  if (carregandoPerfil) return <TelaCarregamento mensagem="Sincronizando dados com o servidor..." />;
 
   if (modoAtualizarSenha) {
     return (
@@ -155,9 +227,9 @@ export default function App() {
     : (userEmail === (emailAdmin ? emailAdmin.toLowerCase().trim() : ""));
 
   return (
-    <div style={s.appWrapper}>
+    <div style={s.appWrapper} className="app-shell">
       {/* HEADER PREMIUM */}
-      <header style={s.header}>
+      <header style={s.header} className="app-header">
         <div style={s.userInfo}>
           <span style={{ 
             ...s.badge, 
@@ -166,7 +238,7 @@ export default function App() {
           }}>
             {isAdmin ? "GESTOR" : "EQUIPE"}
           </span>
-          <span style={s.userEmailText}>
+          <span style={s.userEmailText} className="app-user-email">
             {userEmail} {perfilDb?.empresaNome ? `(${perfilDb.empresaNome.toUpperCase()})` : ''}
           </span>
         </div>
@@ -181,7 +253,7 @@ export default function App() {
       </header>
 
       {/* NAVEGAÇÃO ESTILO TABS MODERNAS */}
-      <nav style={s.nav}>
+      <nav style={s.nav} className="app-nav">
         <button 
           onClick={() => setAbaAtiva('nova')} 
           style={abaAtiva === 'nova' ? s.tabActive : s.tab}
@@ -299,7 +371,7 @@ export default function App() {
 
 const s = {
   appWrapper: { minHeight: '100vh', backgroundColor: '#1a202c', display: 'flex', flexDirection: 'column', fontFamily: '"Inter", sans-serif' },
-  loadingScreen: { height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#1a202c', color: '#fff', fontSize: '18px' },
+  loadingScreen: { minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box', backgroundColor: '#1a202c', color: '#fff', fontSize: '18px' },
   header: { background: 'rgba(30, 41, 59, 0.8)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.05)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100 },
   userInfo: { display: 'flex', flexDirection: 'column', gap: '4px' },
   userEmailText: { color: '#a0aec0', fontSize: '13px', fontWeight: '500' },

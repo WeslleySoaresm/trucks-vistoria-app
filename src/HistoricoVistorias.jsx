@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { supabase } from './supabaseClient'; // Mantido apenas para gerar a URL pública das imagens do Storage
 import { Loader2, Camera, MapPin, X } from 'lucide-react';
+import StoredPhoto from './components/StoredPhoto';
 
 // URL da sua API .NET
 const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
@@ -9,9 +9,10 @@ export default function HistoricoVistorias({ user }) {
   const [vistorias, setVistorias] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fotosModal, setFotosModal] = useState(null);
+  const userId = user?.id;
 
   const carregarHistorico = useCallback(async () => {
-    if (!user?.id) return;
+    if (!userId) return;
     setLoading(true);
     try {
       // 1. Busca o histórico geral direto da sua API .NET
@@ -23,8 +24,8 @@ export default function HistoricoVistorias({ user }) {
       // 2. Filtra as vistorias pertencentes ao funcionário logado (Tratando camelCase ou PascalCase)
       const minhasVistorias = data.filter(v => {
         const idDoUsuarioNoBanco = v.usuarioId || v.UsuarioId;
-        if (!idDoUsuarioNoBanco || !user.id) return false;
-        return String(idDoUsuarioNoBanco).trim().toLowerCase() === String(user.id).trim().toLowerCase();
+        if (!idDoUsuarioNoBanco || !userId) return false;
+        return String(idDoUsuarioNoBanco).trim().toLowerCase() === String(userId).trim().toLowerCase();
       });
 
       // 3. Mapeia e formata os dados vindos do C# para a estrutura da tela
@@ -54,10 +55,11 @@ export default function HistoricoVistorias({ user }) {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
-    carregarHistorico();
+    const timeout = window.setTimeout(carregarHistorico, 0);
+    return () => window.clearTimeout(timeout);
   }, [carregarHistorico]);
 
   const abrirMapa = (loc) => {
@@ -112,19 +114,9 @@ export default function HistoricoVistorias({ user }) {
               <X onClick={() => setFotosModal(null)} style={{ cursor: 'pointer' }} />
             </div>
             <div style={styles.grid}>
-              {fotosModal.fotos.map((url, i) => {
-                const finalUrl = url.startsWith('http') 
-                  ? url 
-                  : supabase.storage.from('vistorias').getPublicUrl(url).data.publicUrl;
-
+              {fotosModal.fotos.map((url) => {
                 return (
-                  <img 
-                    key={i} 
-                    src={finalUrl} 
-                    style={styles.img} 
-                    alt="vistoria" 
-                    onError={(e) => { e.target.src = 'https://via.placeholder.com/150?text=Erro+na+Foto'; }}
-                  />
+                  <StoredPhoto key={url} path={url} style={styles.img} alt="Evidência da vistoria" />
                 );
               })}
             </div>

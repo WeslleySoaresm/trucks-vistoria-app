@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CheckFrota</string>
+    <string name="title_activity_main">CheckFrota</string>
+    <string name="package_name">com.checkfrota.app</string>
+    <string name="custom_url_scheme">com.checkfrota.app</string>
+</resources>

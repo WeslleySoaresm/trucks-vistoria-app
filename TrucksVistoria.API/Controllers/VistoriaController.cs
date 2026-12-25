@@ -95,21 +95,32 @@ public class VistoriaController : ControllerBase
                     _context.Entry(novaVistoria).Property("VeiculoPlaca").CurrentValue = request.Placa;
             } catch { }
 
-            await _context.SaveChangesAsync();
-
-            // 4. Processamento das Evidências (Fotos)
-            if (request.Evidencias != null && request.Evidencias.Any())
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
             {
-                foreach (var fotoUrl in request.Evidencias)
-                {
-                    _context.Evidencias.Add(new Evidencia 
-                    { 
-                        Id = Guid.NewGuid(), 
-                        VistoriaId = idVistoriaNova, 
-                        UrlFoto = fotoUrl 
-                    });
-                }
                 await _context.SaveChangesAsync();
+
+                // 4. Processamento das Evidências (Fotos)
+                if (request.Evidencias != null && request.Evidencias.Any())
+                {
+                    foreach (var fotoUrl in request.Evidencias)
+                    {
+                        _context.Evidencias.Add(new Evidencia
+                        {
+                            Id = Guid.NewGuid(),
+                            VistoriaId = idVistoriaNova,
+                            UrlFoto = fotoUrl
+                        });
+                    }
+                    await _context.SaveChangesAsync();
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
             }
 
             return Ok(new { message = "Vistoria salva com sucesso!", id = idVistoriaNova });

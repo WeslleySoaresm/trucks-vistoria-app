@@ -1,5 +1,208 @@
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
+@keyframes sync-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+.sync-loading-card {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: center;
+}
+
+.sync-loading-message {
+  color: #f8fafc;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.sync-progress-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #334155;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.6);
+}
+
+.sync-progress-bar {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2563eb, #60a5fa);
+  animation: sync-progress 1.25s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-progress-bar {
+    width: 65%;
+    animation: none;
+  }
+}
+
+.photo-capture {
+  margin-top: 14px;
+}
+
+.photo-capture-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.photo-capture-button {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #3182ce;
+  border-radius: 10px;
+  background: #3182ce;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.photo-capture-button--secondary {
+  border-color: #475569;
+  background: #334155;
+}
+
+.photo-capture-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.photo-capture-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.photo-capture-item {
+  min-width: 0;
+}
+
+.photo-capture-preview {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.photo-capture-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-capture-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(220, 38, 38, 0.9);
+  color: #fff;
+  cursor: pointer;
+}
+
+.photo-capture-status {
+  margin-top: 6px;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.photo-capture-status--enviado {
+  color: #34d399;
+}
+
+.photo-capture-status--erro {
+  color: #f87171;
+}
+
+.photo-capture-status--pendente,
+.photo-capture-status--otimizando,
+.photo-capture-status--enviando {
+  color: #fbbf24;
+}
+
+.photo-capture-error {
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+  color: #fca5a5;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.photo-capture-retry {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 5px;
+  border: 1px solid #64748b;
+  border-radius: 7px;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.stored-photo {
+  position: relative;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.stored-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stored-photo-status {
+  padding: 16px;
+  color: #94a3b8;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .photo-capture-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 :root {
   --text: #6b6375;
@@ -55,6 +258,9 @@
 
 body {
   margin: 0;
+  background: #1a202c;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #root {
@@ -67,6 +273,102 @@ body {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.checkcar-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  #root {
+    width: 100%;
+    border-inline: 0;
+  }
+
+  .app-shell {
+    min-height: 100svh !important;
+  }
+
+  .app-header {
+    padding: max(10px, env(safe-area-inset-top)) 12px 10px !important;
+  }
+
+  .app-header .app-user-email {
+    max-width: 230px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-nav {
+    margin: 8px 0 12px !important;
+    border-radius: 0 !important;
+    padding-inline: 8px !important;
+    scrollbar-width: none;
+  }
+
+  .app-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  main {
+    padding-bottom: max(30px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .checkcar-header-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .checkcar-header-row > button {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .checkcar-split-layout {
+    gap: 12px !important;
+  }
+
+  .checkcar-column {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  .checkcar-tires-table {
+    table-layout: fixed;
+  }
+
+  .checkcar-tires-table th:first-child {
+    width: 36%;
+  }
+
+  .checkcar-tires-table td,
+  .checkcar-tires-table input {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .checkcar-checklist [style*="padding: 7px 0"] {
+    gap: 8px;
+  }
+}
+
+.native-app input,
+.native-app select,
+.native-app textarea {
+  font-size: 16px;
 }
 
 h1,

@@ -70,3 +70,51 @@ Um aplicativo robusto desenvolvido para digitalizar o processo de vistoria, perm
 
 ---
 
+## 📱 Aplicativo Android e iOS
+
+O frontend React é empacotado com Capacitor, mantendo uma única base de código para
+web, Android e iOS. O app utiliza câmera, GPS e monitoramento de conectividade nativos,
+além de preservar a fila local de vistorias para sincronização quando a internet voltar.
+
+### Desenvolvimento
+
+```bash
+npm install
+npm run mobile:sync
+```
+
+- Android Studio: `npm run mobile:android`
+- Xcode: `npm run mobile:ios`
+
+Sempre execute `npm run mobile:sync` depois de alterar o frontend ou as dependências.
+
+### Android
+
+O APK de desenvolvimento é gerado com:
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+O arquivo fica em `android/app/build/outputs/apk/debug/app-debug.apk`.
+Para publicar, abra o projeto no Android Studio, configure a chave de assinatura e
+gere um Android App Bundle (`.aab`).
+
+### iOS
+
+Abra `ios/App/App.xcodeproj` no Xcode, selecione seu Apple Developer Team e ajuste os
+dados de assinatura em **Signing & Capabilities**. Depois selecione um dispositivo ou
+simulador e execute o esquema `App`.
+
+### Configuração necessária
+
+O build de produção deve receber:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_EMAIL_AD`
+
+Para recuperação de senha dentro do app nativo, o Supabase também deve autorizar o
+deep link `com.checkfrota.app://atualizar-senha`.
+

@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { supabase } from './supabaseClient'; 
 import { Trash2, Loader2, Camera, MapPin, X, FileDown, CheckCircle2, XCircle, ChevronDown } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import StoredPhoto from './components/StoredPhoto';
+import { baixarFotoArmazenada } from './utils/storagePhotos';
 
 const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
 
@@ -116,8 +117,7 @@ export default function DashboardFuncionario({ user }) {
     window.addEventListener('resize', checkMobile);
     
     // Primeira carga visível com loading icon
-    setPagina(1);
-    carregarDados(1, false, false);
+    const cargaInicial = window.setTimeout(() => carregarDados(1, false, false), 0);
 
     // CRUCIAL: Roda uma busca silenciosa a cada 7 segundos para capturar novos cadastros enviados do celular
     const intervaloAutoRefresh = setInterval(() => {
@@ -126,6 +126,7 @@ export default function DashboardFuncionario({ user }) {
     
     return () => {
       window.removeEventListener('resize', checkMobile);
+      window.clearTimeout(cargaInicial);
       clearInterval(intervaloAutoRefresh);
     };
   }, [user?.id, carregarDados]);
@@ -160,26 +161,15 @@ export default function DashboardFuncionario({ user }) {
       const nomeArquivo = `Meu_Relatorio_${new Date().toISOString().split('T')[0]}.xlsx`;
       XLSX.writeFile(wb, nomeArquivo);
       dispararNotificacao('sucesso', 'Planilha exportada com sucesso!');
-    } catch (error) {
+    } catch {
       dispararNotificacao('erro', 'Erro ao gerar o arquivo Excel.');
     }
   };
 
   const baixarFoto = async (path, placa) => {
     try {
-      const finalUrl = path.startsWith('http') 
-        ? path 
-        : supabase.storage.from('vistorias').getPublicUrl(path).data.publicUrl;
-
-      const resposta = await fetch(finalUrl);
-      const blob = await resposta.blob();
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `Vistoria_${placa}_${path.split('/').pop()}`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (err) { 
+      await baixarFotoArmazenada(path, `Vistoria_${placa}_${path.split('/').pop()}`);
+    } catch {
       dispararNotificacao('erro', 'Erro ao baixar imagem.');
     }
   };
@@ -374,19 +364,10 @@ export default function DashboardFuncionario({ user }) {
               <button onClick={() => setFotosModal(null)} style={{background: 'none', border: 'none', color: '#fff', cursor: 'pointer'}}><X /></button>
             </div>
             <div style={styles.galeria}>
-              {fotosModal.fotos.map((url, i) => {
-                const finalUrl = url.startsWith('http') 
-                  ? url 
-                  : supabase.storage.from('vistorias').getPublicUrl(url).data.publicUrl;
-
+              {fotosModal.fotos.map((url) => {
                 return (
-                  <div key={i} style={styles.fotoWrapper}>
-                    <img 
-                       src={finalUrl} 
-                       style={styles.fotoItem} 
-                       alt="evidencia" 
-                       onError={(e) => { e.target.src = 'https://via.placeholder.com/150?text=Erro+na+Foto'; }}
-                    />
+                  <div key={url} style={styles.fotoWrapper}>
+                    <StoredPhoto path={url} style={styles.fotoItem} alt="Evidência da vistoria" />
                     <button onClick={() => baixarFoto(url, fotosModal.placa)} style={styles.btnDownloadSmall}>Download</button>
                   </div>
                 );

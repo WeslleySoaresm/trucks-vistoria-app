@@ -57,7 +57,7 @@ namespace MobileTrucks.Controllers
             }
         }
 
-        // 2. POST: api/chat/mensagem (SALVA A MENSAGEM NO BANCO - FIM DO ERRO 404)
+        // 2. POST: api/chat/mensagem (SALVA A MENSAGEM NO BANCO )
         [HttpPost("mensagem")]
         public async Task<IActionResult> EnviarMensagem([FromBody] NovaMensagemRequest request)
         {
