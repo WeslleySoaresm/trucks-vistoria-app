@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "mobile:sync": "npm run build && cap sync",
+    "mobile:sync": "CHECKFROTA_REQUIRE_ENV=1 npm run build && cap sync",
     "mobile:android": "npm run mobile:sync && cap open android",
     "mobile:ios": "npm run mobile:sync && cap open ios",
     "predeploy": "npm run build",
@@ -17,6 +17,7 @@
   "dependencies": {
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.6",
     "@capacitor/core": "^8.6.3",
     "@capacitor/geolocation": "^8.2.6",
     "@capacitor/ios": "^8.6.3",

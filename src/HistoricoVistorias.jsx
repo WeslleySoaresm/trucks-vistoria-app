@@ -132,7 +132,7 @@ const styles = {
   title: { fontSize: '20px', marginBottom: '20px' },
   empty: { textAlign: 'center', color: '#94a3b8', marginTop: '40px' },
   list: { display: 'flex', flexDirection: 'column', gap: '12px' },
-  card: { background: 'rgba(30, 41, 59, 0.7)', padding: '15px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' },
+  card: { background: 'var(--surface-glass)', padding: '15px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' },
   cardHeader: { display: 'flex', justifyContent: 'space-between', marginBottom: '10px' },
   placa: { fontWeight: 'bold', fontSize: '18px' },
   badge: { background: '#2d3748', padding: '4px 8px', borderRadius: '6px', fontSize: '11px' },
@@ -141,7 +141,7 @@ const styles = {
   btn: { flex: 1, background: '#3182ce', color: '#fff', border: 'none', padding: '10px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer' },
   btnMap: { flex: 1, background: 'rgba(255,255,255,0.05)', color: '#fff', border: 'none', padding: '10px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', cursor: 'pointer' },
   modalOverlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
-  modalContent: { background: '#1a202c', padding: '20px', borderRadius: '15px', width: '90%', maxWidth: '400px', maxHeight: '80vh', overflowY: 'auto' },
+  modalContent: { background: 'var(--app-bg)', padding: '20px', borderRadius: '15px', width: '90%', maxWidth: '400px', maxHeight: '80vh', overflowY: 'auto' },
   modalHeader: { display: 'flex', justifyContent: 'space-between', marginBottom: '15px', color: '#fff' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' },
   img: { width: '100%', height: '100px', objectFit: 'cover', borderRadius: '8px' }

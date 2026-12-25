@@ -270,3 +270,4 @@
 /Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/rjimswa.dswa.cache.json
 /Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/rjsmrazor.dswa.cache.json
 /Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/rjsmcshtml.dswa.cache.json
+/Users/weslleysoares/Desktop/trucks-vistoria-app/TrucksVistoria.API/obj/Debug/net9.0/swae.build.ex.cache

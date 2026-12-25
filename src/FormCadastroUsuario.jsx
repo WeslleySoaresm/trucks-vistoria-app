@@ -103,14 +103,14 @@ export default function FormCadastroUsuario() {
 }
 
 const styles = {
-  card: { background: 'rgba(30, 41, 59, 0.6)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', padding: '24px', maxWidth: '600px', margin: '20px auto', boxSizing: 'border-box' },
+  card: { background: 'var(--surface-glass)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', padding: '24px', maxWidth: '600px', margin: '20px auto', boxSizing: 'border-box' },
   header: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' },
   titulo: { color: '#fff', fontSize: '18px', fontWeight: 'bold', margin: 0 },
   subtitulo: { color: '#94a3b8', fontSize: '13px', marginBottom: '24px', lineHeight: '1.4' },
   form: { display: 'flex', flexDirection: 'column', gap: '16px' },
   inputGroup: { display: 'flex', flexDirection: 'column', gap: '6px' },
   label: { color: '#cbd5e1', fontSize: '13px', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '6px' },
-  input: { width: '100%', padding: '12px', borderRadius: '8px', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '14px', outline: 'none', boxSizing: 'border-box' },
-  select: { width: '100%', padding: '12px', borderRadius: '8px', background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '14px', outline: 'none', boxSizing: 'border-box' },
+  input: { width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '14px', outline: 'none', boxSizing: 'border-box' },
+  select: { width: '100%', padding: '12px', borderRadius: '8px', background: 'var(--surface)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '14px', outline: 'none', boxSizing: 'border-box' },
   btn: { background: '#3182ce', color: '#fff', border: 'none', padding: '14px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', fontSize: '14px', transition: 'background 0.2s', marginTop: '10px' }
 };

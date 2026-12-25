@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { supabase } from './supabaseClient';
 import { Lock, Mail, Loader2 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
 
 export default function Login({ aoEsquecerSenha }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false);
 
     const handleLogin = async (e) => {
         if (e && e.preventDefault) {
@@ -30,9 +33,45 @@ export default function Login({ aoEsquecerSenha }) {
         }
     };
 
+    const handleGoogleLogin = async () => {
+        setGoogleLoading(true);
+
+        try {
+            const native = Capacitor.isNativePlatform();
+            const { data, error } = await supabase.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                    redirectTo: native
+                        ? 'com.checkfrota.app://auth/callback'
+                        : `${window.location.origin}/`,
+                    skipBrowserRedirect: native
+                }
+            });
+
+            if (error) throw error;
+            if (native && data?.url) {
+                await Browser.open({ url: data.url, presentationStyle: 'popover' });
+            }
+        } catch (error) {
+            console.error('Falha no login com Google:', error);
+            alert(`Não foi possível entrar com Google: ${error.message}`);
+        } finally {
+            setGoogleLoading(false);
+        }
+    };
+
     return (
-        <div style={styles.pageWrapper}>
-            <div style={styles.glassCard}>
+        <div style={styles.pageWrapper} className="login-page">
+            <div className="login-visual" aria-hidden="true">
+                <div className="login-orbit login-orbit--one" />
+                <div className="login-orbit login-orbit--two" />
+                <div className="login-car-card">
+                    <img src="/CheckFrota02.png" alt="" />
+                    <strong>Vistorias inteligentes</strong>
+                    <span>Segurança operacional em cada inspeção.</span>
+                </div>
+            </div>
+            <div style={styles.glassCard} className="login-card">
 
                 <div style={styles.logoContainer}>
                     <img
@@ -43,6 +82,8 @@ export default function Login({ aoEsquecerSenha }) {
                 </div>
 
                 <div style={styles.headerText}>
+                    <p className="login-eyebrow">Bem-vindo ao CheckFrota</p>
+                    <h1 className="login-title">Gerencie sua operação com segurança</h1>
                     <p style={styles.subtitle}>Gestão de frotas e vistorias técnicas</p>
                 </div>
 
@@ -96,6 +137,16 @@ export default function Login({ aoEsquecerSenha }) {
                             "ENTRAR NO SISTEMA"
                         )}
                     </button>
+                    <div className="login-divider"><span>ou continue com</span></div>
+                    <button
+                        type="button"
+                        className="google-login-button"
+                        disabled={googleLoading || loading}
+                        onClick={handleGoogleLogin}
+                    >
+                        <span className="google-login-icon" aria-hidden="true">G</span>
+                        {googleLoading ? 'ABRINDO GOOGLE...' : 'CONTINUAR COM GOOGLE'}
+                    </button>
                 </form>
 
                 <div style={styles.footer}>
@@ -113,20 +164,20 @@ const styles = {
         alignItems: 'center',
         minHeight: '100vh',
         width: '100%',
-        backgroundColor: '#1a202c',
-        backgroundImage: 'radial-gradient(circle at top right, #2d3748, #1a202c)',
+        backgroundColor: 'var(--app-bg)',
+        backgroundImage: 'linear-gradient(135deg, var(--app-bg), var(--surface-soft))',
         padding: '20px',
         boxSizing: 'border-box',
         fontFamily: '"Inter", sans-serif',
     },
     glassCard: {
-        backgroundColor: 'rgba(30, 41, 59, 0.7)',
+        backgroundColor: 'var(--surface)',
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
+        border: '1px solid var(--border)',
         padding: '40px 30px',
         borderRadius: '28px',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
+        boxShadow: 'var(--shadow-lg)',
         width: '100%',
         maxWidth: '400px',
         position: 'relative',
@@ -139,7 +190,7 @@ const styles = {
     logoImg: {
         width: '250px',
         height: 'auto',
-        filter: 'drop-shadow(0 30px 15px rgba(0,0,0,0.3))',
+        filter: 'drop-shadow(0 18px 12px rgba(108,92,231,0.12))',
     },
     headerText: {
         textAlign: 'center',
@@ -154,7 +205,7 @@ const styles = {
     },
     subtitle: {
         margin: '5px 0 0 0',
-        color: '#94a3b8',
+        color: 'var(--muted)',
         fontSize: '14px',
     },
     form: { width: '100%' },
@@ -165,7 +216,7 @@ const styles = {
         marginBottom: '8px',
     },
     label: {
-        color: '#cbd5e0',
+        color: 'var(--text-soft)',
         fontWeight: '600',
         fontSize: '12px',
         textTransform: 'uppercase',
@@ -185,16 +236,16 @@ const styles = {
         width: '100%',
         padding: '14px 14px 14px 45px',
         borderRadius: '12px',
-        backgroundColor: 'rgba(15, 23, 42, 0.6)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        backgroundColor: 'var(--input-bg)',
+        border: '1px solid var(--border)',
         boxSizing: 'border-box',
         fontSize: '15px',
-        color: '#fff',
+        color: 'var(--text)',
         outline: 'none',
         transition: 'all 0.2s ease',
     },
     forgotPass: {
-        color: '#63b3ed',
+        color: 'var(--accent)',
         fontSize: '12px',
         cursor: 'pointer',
         fontWeight: '500'
@@ -202,7 +253,7 @@ const styles = {
     button: {
         width: '100%',
         padding: '16px',
-        backgroundColor: '#3182ce',
+        backgroundColor: 'var(--accent)',
         color: '#fff',
         border: 'none',
         borderRadius: '14px',
@@ -210,7 +261,7 @@ const styles = {
         cursor: 'pointer',
         fontSize: '15px',
         marginTop: '10px',
-        boxShadow: '0 10px 15px -3px rgba(49, 130, 206, 0.4)',
+        boxShadow: '0 12px 24px rgba(108, 92, 231, 0.24)',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',

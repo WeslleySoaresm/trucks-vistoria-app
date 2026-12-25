@@ -327,7 +327,7 @@ export default function Dashboard() {
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.1)"/>
               <XAxis dataKey={isMobile ? "name" : undefined} type={isMobile ? "category" : "number"} hide={!isMobile} fontSize={10}/>
               <YAxis dataKey={isMobile ? undefined : "name"} type={isMobile ? "number" : "category"} fontSize={10} width={isMobile ? 30 : 80}/>
-              <Tooltip contentStyle={{backgroundColor: '#1a202c', border: 'none'}}/>
+              <Tooltip contentStyle={{background: 'var(--app-bg)', border: 'none'}}/>
               <Bar dataKey="value" radius={[0, 4, 4, 0]}>
                  {graficoEquipe.map((_, index) => <Cell key={index} fill={COLORS[index % COLORS.length]} />)}
               </Bar>
@@ -421,8 +421,8 @@ export default function Dashboard() {
 }
 
 const styles = {
-  loading: { padding: '40px', textAlign: 'center', color: '#fff', background: '#1a202c', minHeight: '100vh' },
-  pageWrapper: { position: 'relative', minHeight: '100vh', width: '100%', padding: '20px', boxSizing: 'border-box', fontFamily: '"Inter", sans-serif', backgroundColor: '#1a202c' },
+  loading: { padding: '40px', textAlign: 'center', color: '#fff', background: 'var(--app-bg)', minHeight: '100vh' },
+  pageWrapper: { position: 'relative', minHeight: '100vh', width: '100%', padding: '20px', boxSizing: 'border-box', fontFamily: '"Inter", sans-serif', background: 'var(--app-bg)' },
   
   // CONTAINER FIXO PARA CENTRALIZAR O TOAST EXATAMENTE NO MEIO DA TELA
   toastContainerCentral: { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', pointerEvents: 'none', zIndex: 13000 },
@@ -430,19 +430,19 @@ const styles = {
   toastText: { color: '#fff', fontWeight: '700', fontSize: '15px', letterSpacing: '0.1px', textAlign: 'center' },
 
   // CAIXA DE CONFIRMAÇÃO AGORA TOTALMENTE INTEGRADA À ESTRUTURA CENTRALIZADA
-  confirmBox: { background: '#1e293b', padding: '30px', borderRadius: '20px', width: '90%', maxWidth: '400px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.8)' },
+  confirmBox: { background: 'var(--surface)', padding: '30px', borderRadius: '20px', width: '90%', maxWidth: '400px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.8)' },
   btnConfirmCancelar: { flex: 1, padding: '12px', background: 'rgba(255,255,255,0.05)', color: '#e2e8f0', border: 'none', borderRadius: '10px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer' },
   btnConfirmConfirmar: { flex: 1, padding: '12px', background: '#e53e3e', color: '#fff', border: 'none', borderRadius: '10px', fontWeight: 'bold', fontSize: '14px', cursor: 'pointer' },
 
   rowCards: { display: 'flex', gap: '15px', marginBottom: '20px', overflowX: 'auto', paddingBottom: '10px' },
-  cardResumo: { background: 'rgba(30, 41, 59, 0.9)', padding: '15px', borderRadius: '16px', minWidth: '120px', borderLeft: '5px solid', flexShrink: 0 },
+  cardResumo: { background: 'var(--surface-glass)', padding: '15px', borderRadius: '16px', minWidth: '120px', borderLeft: '5px solid', flexShrink: 0 },
   cardLabel: { color: '#cbd5e0', fontSize: '10px', textTransform: 'uppercase', fontWeight: 'bold' },
   cardNum: { color: '#ffffff', fontSize: '24px', fontWeight: 'bold' },
   gridGraficos: { display: 'grid', gap: '20px', marginBottom: '20px' },
-  chartBoxFull: { background: 'rgba(30, 41, 59, 0.85)', padding: '20px', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.1)' },
+  chartBoxFull: { background: 'var(--surface-glass)', padding: '20px', borderRadius: '20px', border: '1px solid rgba(255, 255, 255, 0.1)' },
   chartTitle: { color: '#ffffff', fontSize: '14px', marginBottom: '15px', textAlign: 'center' },
   btnExcel: { display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#276749', color: '#fff', border: 'none', padding: '8px 12px', borderRadius: '8px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer' },
-  tableWrapper: { background: 'rgba(30, 41, 59, 0.95)', borderRadius: '20px', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.1)' },
+  tableWrapper: { background: 'var(--surface-glass)', borderRadius: '20px', overflow: 'hidden', border: '1px solid rgba(255, 255, 255, 0.1)' },
   table: { width: '100%', borderCollapse: 'collapse' },
   th: { padding: '15px', textAlign: 'left', color: '#fff', fontSize: '11px', background: 'rgba(0,0,0,0.2)' },
   td: { padding: '15px', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: '13px', color: '#e2e8f0' },
@@ -456,7 +456,7 @@ const styles = {
   // MODAL OVERLAY PARA PEGAR TODA A TELA E CENTRALIZAR CONTEÚDOS DE FORMA ABSOLUTA
   modalOverlay: { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.85)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 12000 },
   
-  modalContent: { background: '#1a202c', padding: '20px', borderRadius: '20px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' },
+  modalContent: { background: 'var(--app-bg)', padding: '20px', borderRadius: '20px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' },
   modalHeader: { display: 'flex', marginBottom: '20px', alignItems: 'flex-start' },
   btnBaixarTudo: { marginTop: '10px', padding: '8px 15px', background: '#3182ce', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '12px' },
   btnCloseTop: { background: 'none', border: 'none', color: '#fff', fontSize: '28px', cursor: 'pointer' },

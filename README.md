@@ -1,120 +1,235 @@
+# CheckFrota
 
-<img src="./public/teladelogin.png" alt="Dashboard" width="500">
-<img src="./public/teladevistoria.png" alt="Dashboard" width="500">
+Aplicação de gestão de vistorias veiculares para equipes de campo. O sistema reúne
+cadastro de vistorias, registro de evidências, geolocalização, acompanhamento de
+produtividade, histórico, checklist de veículos e chat interno.
 
+<p align="center">
+  <img src="./public/CheckFrotas.png" alt="Tela inicial do CheckFrota" width="900">
+</p>
 
-## 🇺🇸 English
+## Arquitetura
 
-### 🚚 Truck Inspection System
-A robust application developed to digitize the inspection process, allowing for data logging, photo uploads, and real-time location tracking.
+O repositório contém três partes:
 
-### 🛠️ Tech Stack
-* **React + Vite:** Fast and modern frontend.
-* **Supabase:** Database, Authentication, and Photo Storage.
-* **Recharts:** Productivity dashboards and charts.
-* **Vercel:** Hosting and Deployment with HTTPS (essential for GPS).
-* **XLSX:** Exporting reports to Excel.
+- **Frontend web:** React 19 e Vite.
+- **Aplicativos nativos:** o mesmo frontend empacotado com Capacitor 8 para Android
+  e iOS.
+- **API:** ASP.NET Core 9, Entity Framework Core e PostgreSQL.
 
-### 🚀 Key Features
-1.  **Interactive Dashboard:** Full visualization of inspections by team.
-2.  **Advanced Security (RLS):** Row Level Security protection in the database.
-3.  **Geolocation:** Automatic coordinate capture (Latitude/Longitude) during inspection.
-4.  **Media Upload:** Secure storage for inspection photos.
-5.  **Data Export:** Generating Excel reports for auditing.
+Supabase Auth é usado para autenticação e acesso ao Storage. A API executa as operações
+de usuários, clientes, vistorias e chat. Alguns recursos de produtividade utilizam
+Recharts, os relatórios usam XLSX e o chat em tempo real pode ser integrado com Ably.
 
-### 📋 Step-by-Step (How to use)
-1.  **Login:** Access with your authorized credentials.
-2.  **New Inspection:** Fill in vehicle data and take the required photos.
-3.  **GPS:** The system will ask for location permission; accept to record the exact spot.
-4.  **Dashboards:** Track productivity charts on the main panel.
-5.  **Report:** Click the export button to download the data spreadsheet.
+```text
+.
+├── src/                           # Frontend React
+├── public/                        # Assets públicos
+├── TrucksVistoria.API/            # Web API ASP.NET Core
+├── TrucksVistoria.Domain/         # Entidades de domínio
+├── TrucksVistoria.Infrastructure/ # DbContext e migrations
+├── android/                       # Projeto Capacitor Android
+└── ios/                           # Projeto Capacitor iOS
+```
 
-### 🌐 From Scratch to Deploy
-1.  **Development:** Started with Vite and integrated with Supabase via environment variables.
-2.  **Database Setup:** Table creation and activation of security policies (RLS).
-3.  **Hosting:** Project connected to GitHub and deployed on Vercel.
-4.  **Build Tuning:** Configured the build script to read dynamic variables, ensuring secure API connection.
+## Requisitos
 
----
-## 🇧🇷 Português
+- Node.js 22 ou mais recente
+- npm 10 ou mais recente
+- .NET SDK 9
+- PostgreSQL ou Supabase PostgreSQL
+- Android Studio para Android
+- macOS e Xcode para iOS
 
-### 🚚 Sistema de Vistoria de Caminhões
-Um aplicativo robusto desenvolvido para digitalizar o processo de vistoria, permitindo o registro de dados, fotos e localização em tempo real.
+## Configuração
 
-### 🛠️ Ferramentas Utilizadas
-* **React + Vite:** Interface rápida e moderna.
-* **Supabase:** Banco de Dados, Autenticação e Storage de fotos.
-* **Recharts:** Dashboards e gráficos de produtividade.
-* **Vercel:** Hospedagem e Deploy com HTTPS (essencial para o GPS).
-* **XLSX:** Exportação de relatórios para Excel.
+Crie o arquivo de ambiente do frontend a partir do modelo:
 
-### 🚀 O que foi feito
-1.  **Dashboard Interativo:** Visualização total das vistorias realizadas por equipe.
-2.  **Segurança Avançada (RLS):** Proteção de dados a nível de linha no banco de dados.
-3.  **Geolocalização:** Captura automática de coordenadas (Latitude/Longitude) no momento da vistoria.
-4.  **Upload de Mídia:** Armazenamento seguro de fotos das vistorias.
-5.  **Exportação de Dados:** Geração de relatórios Excel para auditoria.
+```bash
+cp .env.example .env
+```
 
-### 📋 Passo a Passo (Uso)
-1.  **Login:** Acesse com suas credenciais autorizadas.
-2.  **Nova Vistoria:** Preencha os dados do veículo e tire as fotos necessárias.
-3.  **GPS:** O sistema solicitará permissão de localização; aceite para registrar o local exato.
-4.  **Dashboards:** No painel principal, acompanhe os gráficos de produtividade.
-5.  **Relatório:** Clique no botão de exportar para baixar a planilha de dados.
+Preencha:
 
-### 🌐 Do Início ao Deploy
-1.  **Desenvolvimento:** Iniciado com Vite e integrado ao Supabase via variáveis de ambiente.
-2.  **Configuração de Banco:** Criação de tabelas e ativação das políticas de segurança (RLS).
-3.  **Hospedagem:** O projeto foi conectado ao GitHub e deployado na Vercel.
-4.  **Ajuste de Build:** Configurado o script de build para ler variáveis dinâmicas, garantindo a conexão segura com a API.
+```dotenv
+VITE_SUPABASE_URL=https://seu-projeto.supabase.co
+VITE_SUPABASE_ANON_KEY=sua_chave_publica_anon
+VITE_EMAIL_AD=email_admin_opcional
+VITE_ABLY_KEY=chave_publica_ably_opcional
+```
 
----
+- `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` são obrigatórias.
+- `VITE_EMAIL_AD` é opcional e define um acesso administrativo de contingência.
+- `VITE_ABLY_KEY` só é necessária para a integração em tempo real do chat.
+- Nunca use a chave `service_role` no frontend. As variáveis `VITE_*` ficam
+  incorporadas ao build entregue ao navegador ou ao aplicativo.
 
-## 📱 Aplicativo Android e iOS
+Para a API, forneça a conexão PostgreSQL no ambiente do processo:
 
-O frontend React é empacotado com Capacitor, mantendo uma única base de código para
-web, Android e iOS. O app utiliza câmera, GPS e monitoramento de conectividade nativos,
-além de preservar a fila local de vistorias para sincronização quando a internet voltar.
+```bash
+export ConnectionStrings__DefaultConnection='Host=...;Database=...;Username=...;Password=...;SSL Mode=Require;Trust Server Certificate=true'
+```
 
-### Desenvolvimento
+Não grave credenciais reais em `appsettings.json`. No Render, cadastre
+`ConnectionStrings__DefaultConnection` nas variáveis de ambiente do serviço.
+
+### Supabase Auth
+
+Nos ajustes de URL do projeto Supabase, adicione os callbacks usados pelo aplicativo:
+
+- `http://localhost:5173/`
+- URL pública do frontend
+- `com.checkfrota.app://auth/callback`
+- `com.checkfrota.app://atualizar-senha`
+
+Para login com Google, habilite o provider Google no Supabase e configure o mesmo
+conjunto de URLs permitidas.
+
+## Executar localmente
+
+### Frontend
+
+```bash
+npm install
+npm run dev
+```
+
+O Vite inicia o frontend em `http://localhost:5173/`.
+
+> As chamadas de dados da aplicação apontam atualmente para a API publicada em
+> `https://trucks-vistoria-app-1.onrender.com/api`. Para usar outra API, atualize as
+> constantes `API_URL` dos componentes de frontend.
+
+### API
+
+Em outro terminal, com a variável `ConnectionStrings__DefaultConnection` definida:
+
+```bash
+dotnet restore TrucksVistoria.API/TrucksVistoria.API.csproj
+dotnet run --project TrucksVistoria.API/TrucksVistoria.API.csproj
+```
+
+Em desenvolvimento, o Swagger fica disponível nas URLs informadas pelo terminal e
+no perfil de lançamento da API.
+
+### Docker
+
+O `Dockerfile` publica somente a API na porta 8080:
+
+```bash
+docker build -t checkfrota-api .
+docker run --rm -p 8080:8080 \
+  -e ConnectionStrings__DefaultConnection='sua_connection_string' \
+  checkfrota-api
+```
+
+## Scripts
+
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev` | Inicia o frontend Vite |
+| `npm run build` | Gera o build web em `dist/` |
+| `npm run preview` | Serves o build web localmente |
+| `npm run lint` | Executa o ESLint |
+| `npm run mobile:sync` | Valida o ambiente, cria o build e sincroniza Capacitor |
+| `npm run mobile:android` | Sincroniza e abre o projeto no Android Studio |
+| `npm run mobile:ios` | Sincroniza e abre o projeto no Xcode |
+| `npm run deploy` | Publica `dist/` no GitHub Pages |
+
+## Android
+
+Instale as dependências, configure o `.env` e sincronize os arquivos web:
 
 ```bash
 npm install
 npm run mobile:sync
+npm run mobile:android
 ```
 
-- Android Studio: `npm run mobile:android`
-- Xcode: `npm run mobile:ios`
-
-Sempre execute `npm run mobile:sync` depois de alterar o frontend ou as dependências.
-
-### Android
-
-O APK de desenvolvimento é gerado com:
+Abra o projeto e execute pela interface do Android Studio. O APK de depuração também
+pode ser gerado pela linha de comando:
 
 ```bash
 cd android
 ./gradlew assembleDebug
 ```
 
-O arquivo fica em `android/app/build/outputs/apk/debug/app-debug.apk`.
-Para publicar, abra o projeto no Android Studio, configure a chave de assinatura e
-gere um Android App Bundle (`.aab`).
+O resultado fica em
+`android/app/build/outputs/apk/debug/app-debug.apk`.
 
-### iOS
+## iOS
 
-Abra `ios/App/App.xcodeproj` no Xcode, selecione seu Apple Developer Team e ajuste os
-dados de assinatura em **Signing & Capabilities**. Depois selecione um dispositivo ou
-simulador e execute o esquema `App`.
+O projeto iOS requer macOS:
 
-### Configuração necessária
+```bash
+npm install
+npm run mobile:sync
+npm run mobile:ios
+```
 
-O build de produção deve receber:
+No Xcode:
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- `VITE_EMAIL_AD`
+1. Abra o esquema `App`.
+2. Selecione o Apple Developer Team.
+3. Ajuste a assinatura em **Signing & Capabilities**.
+4. Escolha um dispositivo ou simulador e execute.
 
-Para recuperação de senha dentro do app nativo, o Supabase também deve autorizar o
-deep link `com.checkfrota.app://atualizar-senha`.
+Sempre rode `npm run mobile:sync` depois de alterar o frontend ou as dependências
+do Capacitor. O comando exige as variáveis públicas do Supabase e impede o envio
+de um build nativo sem elas.
+
+## Recursos principais
+
+- Autenticação por e-mail/senha e Google.
+- Recuperação de senha e abertura de deep links em aplicativos nativos.
+- Cadastro de usuários, clientes e veículos.
+- Registro de vistorias, fotos, checklist e coordenadas.
+- Dashboards separados para gestores e funcionários.
+- Histórico, filtros, paginação, exclusão e exportação.
+- Consulta de veículos com sincronização da fila offline.
+- Chat interno entre usuários da mesma empresa.
+- Tema claro/escuro e interface responsiva.
+
+## Deploy
+
+### Frontend
+
+```bash
+npm run build
+```
+
+Publique o diretório `dist/` em uma hospedagem estática. Configure as variáveis
+`VITE_*` no ambiente de build e mantenha HTTPS habilitado para câmera, autenticação
+e geolocalização.
+
+### API
+
+O Dockerfile foi preparado para plataformas que recebem conexões na porta 8080.
+Configure a connection string por variável de ambiente e execute
+`dotnet publish` ou construa a imagem Docker.
+
+## Banco de dados e migrations
+
+As migrations ficam em `TrucksVistoria.Infrastructure/Migrations/`.
+Para aplicar mudanças em um banco configurado:
+
+```bash
+dotnet ef database update \
+  --project TrucksVistoria.Infrastructure \
+  --startup-project TrucksVistoria.API
+```
+
+Se o comando `dotnet ef` não estiver instalado:
+
+```bash
+dotnet tool install --global dotnet-ef
+```
+
+## Segurança
+
+- Não versione `.env` nem credenciais do banco.
+- Mantenha somente a chave pública `anon` do Supabase no frontend.
+- Restrinja origens, políticas RLS e permissões de Storage no Supabase antes do
+  ambiente de produção.
+- Revogue e substitua qualquer segredo que tenha sido exposto anteriormente.
 

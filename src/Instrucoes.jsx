@@ -102,7 +102,7 @@ export default function Instrucoes() {
 const s = {
   container: { 
     padding: '40px 20px', 
-    backgroundColor: '#1a202c', // Fundo escuro padrão do dashboard
+    background: 'var(--app-bg)', // Fundo escuro padrão do dashboard
     minHeight: '100vh', 
     fontFamily: '"Inter", sans-serif',
     boxSizing: 'border-box'
@@ -129,7 +129,7 @@ const s = {
     gap: '12px'
   },
   itemContainer: { 
-    background: 'rgba(30, 41, 59, 0.85)', // Fundo Glassmorphism
+    background: 'var(--surface-glass)', // Fundo Glassmorphism
     borderRadius: '16px', 
     border: '1px solid rgba(255, 255, 255, 0.1)',
     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.2)',
@@ -168,7 +168,7 @@ const s = {
     alignItems: 'center', 
     gap: '15px',
     padding: '30px 20px',
-    background: 'rgba(30, 41, 59, 0.6)', // Glassmorphism mais transparente
+    background: 'var(--surface-glass)', // Glassmorphism mais transparente
     borderRadius: '20px',
     border: '1px solid rgba(255, 255, 255, 0.08)',
     maxWidth: '800px',

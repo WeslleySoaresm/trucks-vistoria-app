@@ -78,7 +78,7 @@ export default function GerenciarEquipe({ usuarioLogado }) {
 }
 
 const styles = {
-  container: { padding: '20px', color: '#fff', backgroundColor: '#1e293b', borderRadius: '12px' },
+  container: { padding: '20px', color: '#fff', background: 'var(--surface)', borderRadius: '12px' },
   lista: { listStyle: 'none', padding: 0 },
   item: { display: 'flex', justifyContent: 'space-between', padding: '12px', borderBottom: '1px solid #334155' },
   badge: { backgroundColor: '#3182ce', padding: '2px 8px', borderRadius: '6px', fontSize: '12px' }
