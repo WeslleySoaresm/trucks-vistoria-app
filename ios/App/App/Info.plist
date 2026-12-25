@@ -8,6 +8,12 @@
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
         <string>CheckFrota</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Usamos a câmera para registrar as fotos de evidência das vistorias.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Você pode escolher fotos da biblioteca para anexá-las às vistorias.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>O app pode salvar fotos necessárias para o registro das vistorias.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

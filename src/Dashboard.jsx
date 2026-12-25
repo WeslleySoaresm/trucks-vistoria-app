@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { supabase } from './supabaseClient';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FileDown, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
 import * as XLSX from 'xlsx';
+import StoredPhoto from './components/StoredPhoto';
+import { baixarFotoArmazenada } from './utils/storagePhotos';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, 
   ResponsiveContainer, Cell
@@ -26,22 +27,15 @@ export default function Dashboard() {
     acaoConfirmar: null
   });
 
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', handleResize);
-    buscarDados();
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
   // FUNÇÃO AUXILIAR PARA DISPARAR O BANNER NA TELA
-  const dispararNotificacao = (tipo, mensagem) => {
+  const dispararNotificacao = useCallback((tipo, mensagem) => {
     setNotificacao({ exibir: true, tipo, mensagem });
     setTimeout(() => {
       setNotificacao({ exibir: false, tipo: '', mensagem: '' });
     }, 3000);
-  };
+  }, []);
   
-  async function buscarDados() {
+  const buscarDados = useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch(`${API_URL}/Vistoria`);
@@ -80,7 +74,17 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [dispararNotificacao]);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    const cargaInicial = window.setTimeout(buscarDados, 0);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      window.clearTimeout(cargaInicial);
+    };
+  }, [buscarDados]);
 
   const listaVistorias = registrosRaw.map(v => ({
     ...v,
@@ -114,23 +118,15 @@ export default function Dashboard() {
       const nomeArquivo = `Relatorio_${equipeFiltrada}_${new Date().toISOString().split('T')[0]}.xlsx`;
       XLSX.writeFile(wb, nomeArquivo);
       dispararNotificacao('sucesso', 'Planilha exportada com sucesso!');
-    } catch (error) {
+    } catch {
       dispararNotificacao('erro', 'Erro ao gerar o arquivo Excel.');
     }
   };
 
   const baixarFoto = async (path, placa) => {
-    const { data } = supabase.storage.from('vistorias').getPublicUrl(path);
     try {
-      const resposta = await fetch(data.publicUrl);
-      const blob = await resposta.blob();
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `Vistoria_${placa}_${path.split('/').pop()}`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (err) { 
+      await baixarFotoArmazenada(path, `Vistoria_${placa}_${path.split('/').pop()}`);
+    } catch {
       dispararNotificacao('erro', 'Erro ao baixar imagem do Storage.');
     }
   };
@@ -207,7 +203,7 @@ export default function Dashboard() {
       } else {
         dispararNotificacao('erro', 'Erro ao remover bloco de vistorias.');
       }
-    } catch (err) {
+    } catch {
       dispararNotificacao('erro', 'Erro de conexão com o servidor.');
     } finally {
       setLoading(false);
@@ -292,9 +288,9 @@ export default function Dashboard() {
               <button onClick={() => setFotosModal(null)} style={styles.btnCloseTop}>×</button>
             </div>
             <div style={styles.galeria}>
-              {fotosModal.fotos.map((foto, i) => (
-                <div key={i} style={styles.fotoContainer}>
-                  <img src={supabase.storage.from('vistorias').getPublicUrl(foto).data.publicUrl} alt="" style={styles.fotoItem}/>
+              {fotosModal.fotos.map((foto) => (
+                <div key={foto} style={styles.fotoContainer}>
+                  <StoredPhoto path={foto} alt="Evidência da vistoria" style={styles.fotoItem} />
                   <button onClick={() => baixarFoto(foto, fotosModal.placa)} style={styles.btnDownloadSmall}>Download</button>
                 </div>
               ))}

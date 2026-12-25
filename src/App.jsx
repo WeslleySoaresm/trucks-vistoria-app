@@ -15,10 +15,35 @@ import CheckCar from './CheckCar';
 
 import FormCadastroUsuario from './FormCadastroUsuario';
 
+const abaSalva = () => {
+  try {
+    return localStorage.getItem('checkfrota:aba-atual') || 'nova';
+  } catch {
+    return 'nova';
+  }
+};
+
+function TelaCarregamento({ mensagem }) {
+  return (
+    <div style={s.loadingScreen}>
+      <div className="sync-loading-card" role="status" aria-live="polite">
+        <p className="sync-loading-message">{mensagem}</p>
+        <div
+          className="sync-progress-track"
+          role="progressbar"
+          aria-label={mensagem}
+        >
+          <span className="sync-progress-bar" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [abaAtiva, setAbaAtiva] = useState('nova');
+  const [abaAtiva, setAbaAtiva] = useState(abaSalva);
   const [telaRecuperacao, setTelaRecuperacao] = useState(false); 
   
   // 💾 ESTADO PARA O PERFIL OFICIAL DO POSTGRESQL (Evita injeções e gambiarras)
@@ -107,6 +132,14 @@ export default function App() {
     return () => handle?.remove();
   }, []);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('checkfrota:aba-atual', abaAtiva);
+    } catch (error) {
+      console.warn('Não foi possível salvar a tela atual:', error);
+    }
+  }, [abaAtiva]);
+
   // 2. Sincronização Arquitetural: Busca o Perfil Real no Banco Local pelo E-mail logado
   useEffect(() => {
     async function carregarPerfilUsuario() {
@@ -154,8 +187,8 @@ export default function App() {
     }
   };
 
-  if (loading) return <div style={s.loadingScreen}>Iniciando sistema...</div>;
-  if (carregandoPerfil) return <div style={s.loadingScreen}>Sincronizando dados com o servidor...</div>;
+  if (loading) return <TelaCarregamento mensagem="Iniciando sistema..." />;
+  if (carregandoPerfil) return <TelaCarregamento mensagem="Sincronizando dados com o servidor..." />;
 
   if (modoAtualizarSenha) {
     return (
@@ -338,7 +371,7 @@ export default function App() {
 
 const s = {
   appWrapper: { minHeight: '100vh', backgroundColor: '#1a202c', display: 'flex', flexDirection: 'column', fontFamily: '"Inter", sans-serif' },
-  loadingScreen: { height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#1a202c', color: '#fff', fontSize: '18px' },
+  loadingScreen: { minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box', backgroundColor: '#1a202c', color: '#fff', fontSize: '18px' },
   header: { background: 'rgba(30, 41, 59, 0.8)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.05)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100 },
   userInfo: { display: 'flex', flexDirection: 'column', gap: '4px' },
   userEmailText: { color: '#a0aec0', fontSize: '13px', fontWeight: '500' },
