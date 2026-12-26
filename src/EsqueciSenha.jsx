@@ -46,7 +46,7 @@ export default function EsqueciSenha({ aoVoltar }) {
   };
 
   return (
-    <div style={styles.pageWrapper}>
+    <div style={styles.pageWrapper} className="recovery-page">
       {/* TOAST NOTIFICAÇÃO */}
       {notificacao.exibir && (
         <div style={styles.toastContainerCentral}>
@@ -65,7 +65,7 @@ export default function EsqueciSenha({ aoVoltar }) {
       )}
 
       {/* CONTAINER DO FORMULÁRIO */}
-      <div style={styles.cardContainer}>
+      <div style={styles.cardContainer} className="recovery-card">
         <button onClick={aoVoltar} style={styles.btnVoltar}>
           <ArrowLeft size={16} /> Voltar para o Login
         </button>
