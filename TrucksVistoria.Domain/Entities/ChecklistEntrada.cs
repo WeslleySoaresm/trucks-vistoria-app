@@ -53,6 +53,9 @@ namespace SeuProjeto.Models
         [Column("checklist_itens_json", TypeName = "jsonb")]
         public string? ChecklistItensJson { get; set; }
 
+        [Column("pneus_json", TypeName = "jsonb")]
+        public string? PneusJson { get; set; }
+
         [Column("observacoes")]
         public string? Observacoes { get; set; }
 

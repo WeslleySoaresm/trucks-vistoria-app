@@ -115,6 +115,10 @@ namespace TrucksVistoria.Infrastructure.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("placa");
 
+                    b.Property<string>("PneusJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("pneus_json");
+
                     b.Property<string>("Telefone")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -291,6 +295,41 @@ namespace TrucksVistoria.Infrastructure.Migrations
                     b.HasIndex("VistoriaId");
 
                     b.ToTable("Evidencias", "MobileTrucks");
+                });
+
+            modelBuilder.Entity("TrucksVistoria.Domain.Entities.RolePermission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EmpresaNome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaNome", "Role", "Permission")
+                        .IsUnique();
+
+                    b.ToTable("RolePermissions", "MobileTrucks");
                 });
 
             modelBuilder.Entity("TrucksVistoria.Domain.Entities.Usuario", b =>

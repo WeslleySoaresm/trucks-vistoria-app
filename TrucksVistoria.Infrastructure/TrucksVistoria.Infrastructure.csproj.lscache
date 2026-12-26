@@ -73,6 +73,10 @@ Migrations/
  20260520220748_AlteraEmpresaParaNome.Designer.cs
  20260520222427_AlteraTabelasChatParaNomeEmpresa.cs
  20260520222427_AlteraTabelasChatParaNomeEmpresa.Designer.cs
+ 20261226201425_AdicionarPermissoesPorPerfil.cs
+ 20261226201425_AdicionarPermissoesPorPerfil.Designer.cs
+ 20261226204601_PersistirPneusChecklist.cs
+ 20261226204601_PersistirPneusChecklist.Designer.cs
  AppDbContextModelSnapshot.cs
 obj/Debug/net9.0/
  .NETCoreApp,Version=v9.0.AssemblyAttributes.cs

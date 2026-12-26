@@ -131,7 +131,7 @@ export function usePhotoCapture({ userId, persistirFotos, notificar }) {
     }
   }, [atualizarFotos, salvar, userId]);
 
-  const processarArquivos = useCallback(async arquivos => {
+  const processarArquivos = useCallback(async (arquivos, categoria) => {
     const selecionados = Array.from(arquivos || []);
     if (selecionados.length === 0) return;
 
@@ -147,6 +147,7 @@ export function usePhotoCapture({ userId, persistirFotos, notificar }) {
         {
           id,
           nome: arquivo.name || 'foto.jpg',
+          categoria,
           blob: arquivo,
           storagePath: null,
           estado: 'otimizando',
@@ -172,6 +173,19 @@ export function usePhotoCapture({ userId, persistirFotos, notificar }) {
       }
     }
   }, [atualizarFotos, enviarFoto, salvar]);
+
+  const classificarFoto = useCallback(async (id, categoria) => {
+    const anterior = fotosRef.current.find(foto => foto.id === id);
+    if (!anterior) return;
+    const atualizadas = atualizarFotos(atual => substituirFoto(atual, id, { categoria }));
+    if (!(await salvar(atualizadas))) {
+      atualizarFotos(atual => atual.map(foto =>
+        foto.id === id && foto.categoria === categoria
+          ? { ...foto, categoria: anterior.categoria }
+          : foto
+      ));
+    }
+  }, [atualizarFotos, salvar]);
 
   const removerFoto = useCallback(async id => {
     const foto = fotosRef.current.find(item => item.id === id);
@@ -218,6 +232,7 @@ export function usePhotoCapture({ userId, persistirFotos, notificar }) {
   return {
     fotos,
     processarArquivos,
+    classificarFoto,
     removerFoto,
     restaurarFotos,
     enviarFoto,

@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Veiculo> Veiculos { get; set; }
     public DbSet<Evidencia> Evidencias { get; set; }
     public DbSet<Usuario> Usuarios { get; set; }
+    public DbSet<RolePermission> RolePermissions { get; set; }
     public DbSet<ChecklistEntrada> ChecklistsEntrada { get; set; }
     public DbSet<ChatSala> ChatSalas { get; set; }
     public DbSet<ChatParticipante> ChatParticipantes { get; set; }
@@ -25,6 +26,10 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Usuario>()
             .HasIndex(u => u.Email)
             .IsUnique(); // Impede e-mails duplicados
+
+        modelBuilder.Entity<RolePermission>()
+            .HasIndex(permission => new { permission.EmpresaNome, permission.Role, permission.Permission })
+            .IsUnique();
 
         modelBuilder.Entity<DashboardVistoria>()
                 .ToView("dashboard_vistorias", "MobileTrucks") // Diz que é uma VIEW

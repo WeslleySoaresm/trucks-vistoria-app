@@ -16,8 +16,9 @@ import {
 } from './utils/vistoriaDraft';
 import { usePhotoCapture } from './hooks/usePhotoCapture';
 import PhotoCapturePanel from './components/PhotoCapturePanel';
+import { progressoFotos } from './utils/fotosGuiadas';
 
-const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
+import { API_URL } from './utils/api';
 const criarId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export default function FormVistoria({ user }) {
@@ -29,6 +30,8 @@ export default function FormVistoria({ user }) {
   const [observacao, setObservacao] = useState('');
   const [tipoServico, setTipoServico] = useState('');
   const [status, setStatus] = useState('inicial'); 
+  const [temAvarias, setTemAvarias] = useState('');
+  const [validouFotos, setValidouFotos] = useState(false);
   const [rascunhoCarregado, setRascunhoCarregado] = useState(false);
   const chaveRascunho = `usuario:${user?.id || 'anonimo'}`;
   const sincronizandoFilaRef = useRef(false);
@@ -66,9 +69,10 @@ export default function FormVistoria({ user }) {
     observacao,
     tipoServico,
     status,
+    temAvarias,
     fotos,
     atualizadoEm: new Date().toISOString()
-  }), [placa, cliente, equipe, observacao, tipoServico, status]);
+  }), [placa, cliente, equipe, observacao, tipoServico, status, temAvarias]);
 
   const persistirFotos = useCallback(async fotos => {
     const rascunho = montarRascunho(fotos);
@@ -83,6 +87,7 @@ export default function FormVistoria({ user }) {
   });
   const fotosCapturadas = captura.fotos;
   const restaurarFotos = captura.restaurarFotos;
+  const progresso = progressoFotos(fotosCapturadas, temAvarias);
 
   useEffect(() => {
     let ativo = true;
@@ -107,6 +112,7 @@ export default function FormVistoria({ user }) {
         setObservacao(rascunho.observacao || '');
         setTipoServico(rascunho.tipoServico || '');
         setStatus(rascunho.status || 'inicial');
+        setTemAvarias(rascunho.temAvarias || '');
         setTermoBusca(rascunho.cliente || '');
         restaurarFotos(fotos);
 
@@ -137,6 +143,7 @@ export default function FormVistoria({ user }) {
           && !cliente.trim()
           && !equipe
           && !observacao.trim()
+          && !temAvarias
           && !tipoServico;
 
         if (rascunhoVazio) {
@@ -166,6 +173,7 @@ export default function FormVistoria({ user }) {
     observacao,
     tipoServico,
     status,
+    temAvarias,
     dispararNotificacao
   ]);
 
@@ -353,8 +361,18 @@ export default function FormVistoria({ user }) {
   const finalizarVistoria = async () => {
     const nomeClienteFinal = cliente.trim().toUpperCase();
 
-    if (!placa.trim() || fotosCapturadas.length === 0 || !equipe || !tipoServico || !nomeClienteFinal || nomeClienteFinal === "NÃO INFORMADO") {
-      dispararNotificacao('erro', 'Preencha todos os campos e adicione ao menos 1 foto.');
+    if (!rascunhoCarregado) return;
+
+    const faltasFotos = progresso.emFalta.map(angulo => angulo.nome.toLowerCase());
+    if (!temAvarias || faltasFotos.length) {
+      setValidouFotos(true);
+      document.getElementById('fotografias-vistoria')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    setValidouFotos(false);
+
+    if (!placa.trim() || !equipe || !tipoServico || !nomeClienteFinal || nomeClienteFinal === "NÃO INFORMADO") {
+      dispararNotificacao('erro', 'Preencha todos os campos obrigatórios.');
       return;
     }
 
@@ -402,7 +420,7 @@ export default function FormVistoria({ user }) {
 
         dispararNotificacao('sucesso', '⚠️ Modo Sem Sinal! Vistoria guardada localmente no celular.');
 
-        setPlaca(''); setCliente(''); setObservacao(''); setEquipe(''); setTipoServico(''); setStatus('inicial');
+        setPlaca(''); setCliente(''); setObservacao(''); setEquipe(''); setTipoServico(''); setStatus('inicial'); setTemAvarias('');
         await captura.limparFotos();
         setTermoBusca(''); setInputNovoCliente(''); setModoNovoCliente(false);
         await excluirRascunho(chaveRascunho);
@@ -445,7 +463,7 @@ export default function FormVistoria({ user }) {
         setClientesLista(prev => [...prev, nomeClienteFinal].sort());
       }
 
-      setPlaca(''); setCliente(''); setObservacao(''); setEquipe(''); setTipoServico(''); setStatus('inicial');
+      setPlaca(''); setCliente(''); setObservacao(''); setEquipe(''); setTipoServico(''); setStatus('inicial'); setTemAvarias('');
       await captura.limparFotos();
       setTermoBusca(''); setInputNovoCliente(''); setModoNovoCliente(false);
       await excluirRascunho(chaveRascunho);
@@ -494,8 +512,8 @@ export default function FormVistoria({ user }) {
           </span>
         </div>
         <div className="inspection-progress" aria-label="Progresso da vistoria">
-          <strong>{Math.min(fotosCapturadas.length, 10)}/10</strong>
-          <span>fotos</span>
+          <strong>{progresso.concluidas}/{progresso.total}</strong>
+          <span>fotos obrigatórias</span>
         </div>
       </div>
       
@@ -628,7 +646,7 @@ export default function FormVistoria({ user }) {
         </section>
 
         {/* SEÇÃO 4: OBSERVAÇÕES E FOTOS */}
-        <section className="inspection-section" style={styles.section}>
+        <section id="fotografias-vistoria" className="inspection-section" style={styles.section}>
           <div style={styles.sectionHeader} className="inspection-section-heading">
             <ClipboardList size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Evidências</span>
@@ -643,19 +661,27 @@ export default function FormVistoria({ user }) {
             disabled={loading}
             prepararCaptura={prepararCaptura}
             processarArquivos={captura.processarArquivos}
+            classificarFoto={captura.classificarFoto}
             removerFoto={captura.removerFoto}
             reenviarFoto={captura.enviarFoto}
+            temAvarias={temAvarias}
+            setTemAvarias={setTemAvarias}
+            progresso={progresso}
+            erro={validouFotos ? [
+              !temAvarias && 'Indique se existem avarias.',
+              progresso.emFalta.length > 0 && `Faltam fotografias: ${progresso.emFalta.map(angulo => angulo.nome.toLowerCase()).join(', ')}.`
+            ].filter(Boolean).join(' ') : ''}
           />
         </section>
 
         {/* BOTÃO DE SUBMISSÃO INTEGRADO */}
         <div style={styles.footerButtonArea} className="inspection-submit">
-          <button type="button" onClick={finalizarVistoria} disabled={loading || fotosCapturadas.length === 0} style={loading ? styles.btnDisabled : styles.btnSend}>
+          <button type="button" onClick={finalizarVistoria} disabled={loading || !rascunhoCarregado} style={loading ? styles.btnDisabled : styles.btnSend}>
             {loading ? "ENVIANDO DADOS..." : (
               !online ? (
-                <><WifiOff size={20} /> SALVAR OFFLINE ({fotosCapturadas.length}/10)</>
+                <><WifiOff size={20} /> GUARDAR OFFLINE ({progresso.concluidas}/{progresso.total})</>
               ) : (
-                <><CheckCircle2 size={20} /> FINALIZAR INSPEÇÃO ({fotosCapturadas.length}/10)</>
+                <><CheckCircle2 size={20} /> FINALIZAR VISTORIA ({progresso.concluidas}/{progresso.total})</>
               )
             )}
           </button>

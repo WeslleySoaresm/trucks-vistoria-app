@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Info, ShieldAlert, Gauge, X, FileText, Search } from 'lucide-react';
 import FinalReportView from './FinalReportView';
 
-const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
+import { API_URL } from './utils/api';
 
 export default function CheckCar({ user }) {
   const [loading, setLoading] = useState(false);

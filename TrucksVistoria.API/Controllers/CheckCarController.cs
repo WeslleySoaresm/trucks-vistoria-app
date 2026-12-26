@@ -8,6 +8,8 @@ using System.Linq;
 using System.Security.Claims; // 👈 Necessário para resolver o erro CS0103 (ClaimTypes)
 using System.Threading.Tasks;
 using TrucksVistoria.Infrastructure;
+using TrucksVistoria.API.Permissions;
+using TrucksVistoria.API.Services;
 
 namespace SeuProjeto.Controllers
 {
@@ -16,10 +18,12 @@ namespace SeuProjeto.Controllers
     public class CheckCarController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly SupabaseSessionService _sessionService;
 
-        public CheckCarController(AppDbContext context)
+        public CheckCarController(AppDbContext context, SupabaseSessionService sessionService)
         {
             _context = context;
+            _sessionService = sessionService;
         }
 
         // GET: api/CheckCar/search?term=ABC
@@ -113,6 +117,43 @@ namespace SeuProjeto.Controllers
             }
 
             return Forbid();
+        }
+
+        [HttpGet("analytics")]
+        public async Task<IActionResult> ObterAnaliseGerencial(CancellationToken cancellationToken)
+        {
+            try
+            {
+                var email = await _sessionService.GetEmailAsync(
+                    Request.Headers.Authorization.ToString(),
+                    cancellationToken);
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    return Unauthorized("Sessão inválida ou expirada.");
+                }
+
+                var usuario = await _context.Usuarios
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(item => item.Email.ToLower() == email, cancellationToken);
+                var role = AppPermissions.NormalizeRole(usuario?.TipoUsuario ?? usuario?.Cargo);
+                var roleCargo = AppPermissions.NormalizeRole(usuario?.Cargo);
+
+                if (usuario == null || (role != "admin" && roleCargo != "admin" && role != "gestor"))
+                {
+                    return Forbid();
+                }
+
+                var checklists = await _context.ChecklistsEntrada
+                    .AsNoTracking()
+                    .OrderByDescending(item => item.DataCadastro)
+                    .ToListAsync(cancellationToken);
+
+                return Ok(checklists);
+            }
+            catch (Exception)
+            {
+                return StatusCode(503, "O banco de dados está indisponível. Configure a conexão PostgreSQL e tente novamente.");
+            }
         }
     }
 }

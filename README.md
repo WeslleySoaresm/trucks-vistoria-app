@@ -21,6 +21,18 @@ Supabase Auth é usado para autenticação e acesso ao Storage. A API executa as
 de usuários, clientes, vistorias e chat. Alguns recursos de produtividade utilizam
 Recharts, os relatórios usam XLSX e o chat em tempo real pode ser integrado com Ably.
 
+### Fotografias de uma vistoria
+
+Antes de finalizar, adicione uma fotografia de cada ângulo: frente, traseira,
+lateral esquerda, lateral direita, interior e painel com quilometragem. Indique
+se existem avarias; em caso afirmativo, adicione também uma fotografia das
+avarias. Pode adicionar até 10 fotografias e alterar o ângulo associado a cada
+uma, incluindo fotografias recuperadas de um rascunho anterior.
+
+A classificação por ângulo e a resposta sobre avarias são guardadas no rascunho
+local. A API existente guarda as fotografias como evidências, mas ainda não guarda
+essas classificações depois de a vistoria ser finalizada.
+
 ```text
 .
 ├── src/                           # Frontend React
@@ -68,10 +80,14 @@ Para a API, forneça a conexão PostgreSQL no ambiente do processo:
 
 ```bash
 export ConnectionStrings__DefaultConnection='Host=...;Database=...;Username=...;Password=...;SSL Mode=Require;Trust Server Certificate=true'
+export Supabase__Url='https://seu-projeto.supabase.co'
+export Supabase__AnonKey='sua_chave_publica_anon'
 ```
 
 Não grave credenciais reais em `appsettings.json`. No Render, cadastre
-`ConnectionStrings__DefaultConnection` nas variáveis de ambiente do serviço.
+`ConnectionStrings__DefaultConnection`, `Supabase__Url` e `Supabase__AnonKey`
+nas variáveis de ambiente do serviço. A chave anônima é usada somente para
+validar a sessão enviada pelo frontend antes de alterar permissões de perfil.
 
 ### Supabase Auth
 
@@ -218,6 +234,11 @@ dotnet ef database update \
   --project TrucksVistoria.Infrastructure \
   --startup-project TrucksVistoria.API
 ```
+
+A migration `AdicionarPermissoesPorPerfil` cria a tabela de módulos liberados
+por empresa e perfil. O administrador é identificado pelo `TipoUsuario` ou
+`Cargo` `admin` no banco e pode configurar os perfis `gestor` e `funcionario`
+pela tela **Acessos**.
 
 Se o comando `dotnet ef` não estiver instalado:
 

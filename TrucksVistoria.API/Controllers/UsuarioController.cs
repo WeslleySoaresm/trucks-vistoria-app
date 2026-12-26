@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Linq;
 using TrucksVistoria.Infrastructure; 
 using TrucksVistoria.Domain.Entities;
+using TrucksVistoria.API.Permissions;
+using TrucksVistoria.API.Services;
 
 namespace MobileTrucks.Controllers
 {
@@ -14,10 +16,12 @@ namespace MobileTrucks.Controllers
     public class UsuarioController : ControllerBase
     {
         private readonly AppDbContext _context; 
+        private readonly SupabaseSessionService _sessionService;
 
-        public UsuarioController(AppDbContext context)
+        public UsuarioController(AppDbContext context, SupabaseSessionService sessionService)
         {
             _context = context;
+            _sessionService = sessionService;
         }
 
         // 1. POST: api/usuario
@@ -103,7 +107,156 @@ namespace MobileTrucks.Controllers
             {
                 return StatusCode(500, $"Erro ao buscar perfil: {ex.Message}");
             }
-}
+        }
+
+        [HttpGet("permissoes")]
+        public async Task<IActionResult> ObterMinhasPermissoes(CancellationToken cancellationToken)
+        {
+            var usuario = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (usuario == null)
+            {
+                return Unauthorized("Sessão inválida ou expirada.");
+            }
+
+            var roleTipo = AppPermissions.NormalizeRole(usuario.TipoUsuario);
+            var roleCargo = AppPermissions.NormalizeRole(usuario.Cargo);
+            var role = roleTipo == "admin" || roleCargo == "admin"
+                ? "admin"
+                : roleTipo;
+            var overrides = await _context.RolePermissions
+                .Where(item => item.EmpresaNome == usuario.EmpresaNome && item.Role == role)
+                .ToDictionaryAsync(item => item.Permission, item => item.Enabled, cancellationToken);
+
+            var permissions = AppPermissions.Defaults(role);
+            foreach (var (permission, enabled) in overrides)
+            {
+                if (permissions.ContainsKey(permission))
+                {
+                    permissions[permission] = enabled;
+                }
+            }
+
+            return Ok(new { role, permissions });
+        }
+
+        [HttpGet("permissoes/roles")]
+        public async Task<IActionResult> ObterMatrizDePermissoes(CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null)
+            {
+                return Unauthorized("Sessão inválida ou expirada.");
+            }
+
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email))
+            {
+                return Forbid();
+            }
+
+            var registros = await _context.RolePermissions
+                .Where(item => item.EmpresaNome == administrador.EmpresaNome
+                    && AppPermissions.ManagedRoles.Contains(item.Role))
+                .ToListAsync(cancellationToken);
+
+            var matrix = AppPermissions.ManagedRoles.ToDictionary(
+                role => role,
+                role =>
+                {
+                    var permissions = AppPermissions.Defaults(role);
+                    foreach (var registro in registros.Where(item => item.Role == role))
+                    {
+                        if (permissions.ContainsKey(registro.Permission))
+                        {
+                            permissions[registro.Permission] = registro.Enabled;
+                        }
+                    }
+
+                    return permissions;
+                }
+            );
+
+            return Ok(new
+            {
+                empresaNome = administrador.EmpresaNome,
+                permissions = AppPermissions.Modules,
+                roles = matrix
+            });
+        }
+
+        [HttpPut("permissoes/roles/{role}")]
+        public async Task<IActionResult> AtualizarPermissoesDaRole(
+            string role,
+            [FromBody] RolePermissionsRequest request,
+            CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null)
+            {
+                return Unauthorized("Sessão inválida ou expirada.");
+            }
+
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email))
+            {
+                return Forbid();
+            }
+
+            role = AppPermissions.NormalizeRole(role);
+            if (!AppPermissions.ManagedRoles.Contains(role))
+            {
+                return BadRequest("Este perfil não pode ser configurado.");
+            }
+
+            if (request?.Permissions == null
+                || request.Permissions.Keys.Any(permission => !AppPermissions.Modules.Contains(permission)))
+            {
+                return BadRequest("A matriz contém módulos inválidos.");
+            }
+
+            var existentes = await _context.RolePermissions
+                .Where(item => item.EmpresaNome == administrador.EmpresaNome && item.Role == role)
+                .ToListAsync(cancellationToken);
+
+            foreach (var modulo in AppPermissions.Modules)
+            {
+                if (!request.Permissions.TryGetValue(modulo, out var enabled))
+                {
+                    continue;
+                }
+
+                var registro = existentes.FirstOrDefault(item => item.Permission == modulo);
+                if (registro == null)
+                {
+                    _context.RolePermissions.Add(new RolePermission
+                    {
+                        EmpresaNome = administrador.EmpresaNome,
+                        Role = role,
+                        Permission = modulo,
+                        Enabled = enabled,
+                        UpdatedAtUtc = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    registro.Enabled = enabled;
+                    registro.UpdatedAtUtc = DateTime.UtcNow;
+                }
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return NoContent();
+        }
+
+        private async Task<Usuario?> ObterUsuarioAutenticadoAsync(CancellationToken cancellationToken)
+        {
+            var authorization = Request.Headers.Authorization.ToString();
+            var email = await _sessionService.GetEmailAsync(authorization, cancellationToken);
+
+            return string.IsNullOrWhiteSpace(email)
+                ? null
+                : await _context.Usuarios.FirstOrDefaultAsync(
+                    user => user.Email.ToLower() == email,
+                    cancellationToken);
+        }
     }
 
     public class UsuarioRequest
@@ -115,5 +268,10 @@ namespace MobileTrucks.Controllers
         public required string TipoUsuario { get; set; }
         public string? StatusPresenca { get; set; }
         public string? FotoUrl { get; set; }
+    }
+
+    public class RolePermissionsRequest
+    {
+        public required Dictionary<string, bool> Permissions { get; set; }
     }
 }
