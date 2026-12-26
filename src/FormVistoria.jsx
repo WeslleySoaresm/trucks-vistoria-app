@@ -460,7 +460,7 @@ export default function FormVistoria({ user }) {
   };
 
   return (
-    <div translate="no" className="notranslate" style={styles.container}>
+    <div translate="no" className="notranslate inspection-form" style={styles.container}>
       
       {/* TOAST DE NOTIFICAÇÃO CENTRALIZADO */}
       {notificacao.exibir && (
@@ -479,15 +479,22 @@ export default function FormVistoria({ user }) {
         </div>
       )}
 
-      <div style={styles.formHeader}>
-        <img src="/CheckFrotas.png" alt="Logo" style={styles.logoImg} />
-        <h2 style={styles.headerTitle}>Nova Inspeção</h2>
+      <div style={styles.formHeader} className="inspection-hero">
+        <div className="inspection-hero-copy">
+          <span className="inspection-eyebrow">Nova operação</span>
+          <h2 style={styles.headerTitle}>Registrar vistoria</h2>
+          <p>Preencha os dados, adicione evidências e finalize com segurança.</p>
+        </div>
+        <div className="inspection-progress" aria-label="Progresso da vistoria">
+          <strong>{Math.min(fotosCapturadas.length, 10)}/10</strong>
+          <span>fotos</span>
+        </div>
       </div>
       
       <div style={styles.scrollContent}>
         
         {/* SEÇÃO 1: DETALHES DO VEÍCULO */}
-        <section style={styles.section}>
+        <section className="inspection-section" style={styles.section}>
           <div style={styles.sectionHeader}>
             <Car size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Detalhes do Veículo</span>
@@ -504,7 +511,7 @@ export default function FormVistoria({ user }) {
         </section>
 
         {/* SEÇÃO 2: INFORMAÇÕES DO CLIENTE */}
-        <section style={styles.section}>
+        <section className="inspection-section" style={styles.section}>
           <div style={styles.sectionHeader}>
             <User size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Informações do Cliente</span>
@@ -568,7 +575,7 @@ export default function FormVistoria({ user }) {
         </section>
         
         {/* SEÇÃO 3: SERVIÇO E EQUIPE */}
-        <section style={styles.section}>
+        <section className="inspection-section" style={styles.section}>
           <div style={styles.sectionHeader}>
             <Settings size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Serviço e Equipe</span>
@@ -591,7 +598,7 @@ export default function FormVistoria({ user }) {
         </section>
 
         {/* SEÇÃO 4: OBSERVAÇÕES E FOTOS */}
-        <section style={styles.section}>
+        <section className="inspection-section" style={styles.section}>
           <div style={styles.sectionHeader}>
             <ClipboardList size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Evidências</span>
@@ -609,7 +616,7 @@ export default function FormVistoria({ user }) {
         </section>
 
         {/* BOTÃO DE SUBMISSÃO INTEGRADO */}
-        <div style={styles.footerButtonArea}>
+        <div style={styles.footerButtonArea} className="inspection-submit">
           <button type="button" onClick={finalizarVistoria} disabled={loading || fotosCapturadas.length === 0} style={loading ? styles.btnDisabled : styles.btnSend}>
             {loading ? "ENVIANDO DADOS..." : (
               !online ? (

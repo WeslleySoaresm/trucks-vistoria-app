@@ -10,7 +10,7 @@ import Dashboard from './Dashboard';
 import DashboardFuncionario from './DashboardFuncionario';
 import HistoricoVistorias from './HistoricoVistorias'; 
 import Instrucoes from './Instrucoes';
-import { LogOut, LayoutDashboard, ClipboardList, Trophy, HelpCircle, History, Database, Car, MessageSquare, UserPlus } from 'lucide-react'; 
+import { LogOut, LayoutDashboard, ClipboardList, Trophy, HelpCircle, History, Database, Car, UserPlus } from 'lucide-react';
 import DashboardGestor from './DashboardGestor';
 import CheckCar from './CheckCar';
 
@@ -235,22 +235,26 @@ export default function App() {
       {/* HEADER PREMIUM */}
       <header style={s.header} className="app-header">
         <div style={s.userInfo}>
-          <span className="app-brand">CHECK<span>FROTA</span></span>
-          <span style={{ 
-            ...s.badge, 
-            backgroundColor: isAdmin ? '#d4af37' : '#3182ce',
-            boxShadow: isAdmin ? '0 0 10px rgba(212, 175, 55, 0.3)' : '0 0 10px rgba(49, 130, 206, 0.3)'
-          }}>
-            {isAdmin ? "GESTOR" : "EQUIPE"}
-          </span>
-          <span style={s.userEmailText} className="app-user-email">
-            {userEmail} {perfilDb?.empresaNome ? `(${perfilDb.empresaNome.toUpperCase()})` : ''}
+          <div className="app-brand-row">
+            <span className="app-brand-mark">CF</span>
+            <div>
+              <span className="app-brand">CHECK<span>FROTA</span></span>
+              <span style={s.userEmailText} className="app-user-email">
+                {perfilDb?.empresaNome?.toUpperCase() || "Operações de frota"}
+              </span>
+            </div>
+          </div>
+          <span className={`app-role-badge ${isAdmin ? 'app-role-badge--admin' : ''}`}>
+            {isAdmin ? "GESTOR" : "EQUIPE"} · {userEmail}
           </span>
         </div>
         
         <button 
+          type="button"
           onClick={async () => await supabase.auth.signOut()} 
           style={s.btnLogout}
+          className="app-logout"
+          aria-label="Sair do sistema"
         >
           <LogOut size={16} />
           Sair
@@ -262,6 +266,8 @@ export default function App() {
         <button 
           onClick={() => setAbaAtiva('nova')} 
           style={abaAtiva === 'nova' ? s.tabActive : s.tab}
+          className={abaAtiva === 'nova' ? 'app-nav-item is-active' : 'app-nav-item'}
+          type="button"
         >
           <ClipboardList size={18} />
           Nova
@@ -272,6 +278,8 @@ export default function App() {
             <button 
               onClick={() => setAbaAtiva('admin')} 
               style={abaAtiva === 'admin' ? s.tabActive : s.tab}
+              className={abaAtiva === 'admin' ? 'app-nav-item is-active' : 'app-nav-item'}
+              type="button"
             >
               <LayoutDashboard size={18} />
               Painel
@@ -280,6 +288,8 @@ export default function App() {
             <button 
               onClick={() => setAbaAtiva('dados')} 
               style={abaAtiva === 'dados' ? s.tabActive : s.tab}
+              className={abaAtiva === 'dados' ? 'app-nav-item is-active' : 'app-nav-item'}
+              type="button"
             >
               <Database size={18} />
               Gestão Dados
@@ -290,6 +300,8 @@ export default function App() {
             <button 
               onClick={() => setAbaAtiva('meta')} 
               style={abaAtiva === 'meta' ? s.tabActive : s.tab}
+              className={abaAtiva === 'meta' ? 'app-nav-item is-active' : 'app-nav-item'}
+              type="button"
             >
               <Trophy size={18} />
               Meta
@@ -297,6 +309,8 @@ export default function App() {
             <button 
               onClick={() => setAbaAtiva('historico')} 
               style={abaAtiva === 'historico' ? s.tabActive : s.tab}
+              className={abaAtiva === 'historico' ? 'app-nav-item is-active' : 'app-nav-item'}
+              type="button"
             >
               <History size={18} />
               Histórico
@@ -304,7 +318,7 @@ export default function App() {
           </>
         )}
         
-        <button onClick={() => setAbaAtiva('checkcar')} style={abaAtiva === 'checkcar' ? s.tabActive : s.tab}>
+        <button type="button" className={abaAtiva === 'checkcar' ? 'app-nav-item is-active' : 'app-nav-item'} onClick={() => setAbaAtiva('checkcar')} style={abaAtiva === 'checkcar' ? s.tabActive : s.tab}>
           <Car size={18} /> CheckCar
         </button>
 
@@ -322,6 +336,8 @@ export default function App() {
           <button 
             onClick={() => setAbaAtiva('dev_cadastro')} 
             style={abaAtiva === 'dev_cadastro' ? s.tabActive : s.tab}
+            className={abaAtiva === 'dev_cadastro' ? 'app-nav-item is-active' : 'app-nav-item'}
+            type="button"
           >
             <UserPlus size={18} />
             Cadastrar Usuário
@@ -331,6 +347,8 @@ export default function App() {
         <button 
           onClick={() => setAbaAtiva('ajuda')} 
           style={abaAtiva === 'ajuda' ? s.tabActive : s.tab}
+          className={abaAtiva === 'ajuda' ? 'app-nav-item is-active' : 'app-nav-item'}
+          type="button"
         >
           <HelpCircle size={18} />
           Ajuda
