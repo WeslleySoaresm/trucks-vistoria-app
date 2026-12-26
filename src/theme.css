@@ -1,0 +1,118 @@
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/500.css';
+@import '@fontsource/barlow/600.css';
+@import '@fontsource/barlow/700.css';
+@import '@fontsource/barlow-semi-condensed/600.css';
+@import '@fontsource/barlow-semi-condensed/700.css';
+@import '@fontsource/barlow-semi-condensed/800.css';
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --app-bg: #F3F5F7;
+  --surface: #FFFFFF;
+  --surface-soft: #E9EDF1;
+  --surface-glass: rgba(255, 255, 255, 0.92);
+  --input-bg: #F8FAFC;
+  --text: #14202B;
+  --text-h: #14202B;
+  --text-soft: #344352;
+  --muted: #687684;
+  --border: #CCD4DC;
+  --border-strong: #9AA8B5;
+  --accent: #1457D9;
+  --accent-dark: #0D43AA;
+  --accent-soft: #E8F0FF;
+  --success: #167A46;
+  --success-soft: #E3F4EA;
+  --warning: #F2B705;
+  --warning-soft: #FFF3C4;
+  --danger: #C62828;
+  --danger-soft: #FDE8E8;
+  --bg: var(--app-bg);
+  --code-bg: var(--surface-soft);
+  --shadow: var(--shadow-sm);
+  --social-bg: var(--surface-soft);
+  --shadow-xs: 0 1px 2px rgba(20, 32, 43, 0.08);
+  --shadow-sm: 0 8px 24px rgba(20, 32, 43, 0.08);
+  --shadow-lg: 0 20px 54px rgba(20, 32, 43, 0.14);
+  --sans: 'Barlow', Arial, sans-serif;
+  --heading: 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: #101820;
+  --surface: #1B2733;
+  --surface-soft: #243442;
+  --surface-glass: rgba(27, 39, 51, 0.94);
+  --input-bg: #14202B;
+  --text: #EEF2F5;
+  --text-h: #EEF2F5;
+  --text-soft: #D5DEE5;
+  --muted: #A9B5BF;
+  --border: #3A4A58;
+  --border-strong: #62727F;
+  --accent: #1457D9;
+  --accent-dark: #1457D9;
+  --accent-soft: #223C6D;
+  --success: #4CBD7D;
+  --success-soft: #163D2A;
+  --warning: #F2B705;
+  --warning-soft: #483A0A;
+  --danger: #F06A6A;
+  --danger-soft: #4A2328;
+  --bg: var(--app-bg);
+  --code-bg: var(--surface-soft);
+  --shadow: var(--shadow-sm);
+  --social-bg: var(--surface-soft);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 20px 54px rgba(0, 0, 0, 0.38);
+}
+
+html {
+  font-family: var(--sans);
+  font-size: 16px;
+  background: var(--app-bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--sans);
+  background: var(--app-bg);
+  color: var(--text);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.app-brand,
+.vehicle-plate-display {
+  font-family: var(--heading);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button,
+[role='button'] {
+  min-height: 48px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role='button']:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  outline-offset: 2px;
+}

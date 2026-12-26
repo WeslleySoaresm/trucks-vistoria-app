@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { supabase } from './supabaseClient'; 
-import { Search, Plus, CheckCircle2, XCircle, ArrowRight, WifiOff, Car, User, Settings, ClipboardList } from 'lucide-react';
+import { Search, Plus, CheckCircle2, XCircle, ArrowRight, Wifi, WifiOff, Car, User, Settings, ClipboardList, Loader2 } from 'lucide-react';
 import { getCurrentLocation, isDeviceOnline } from './utils/mobileRuntime';
 import {
   buscarMetadadosRascunho,
@@ -460,15 +460,15 @@ export default function FormVistoria({ user }) {
   };
 
   return (
-    <div translate="no" className="notranslate inspection-form" style={styles.container}>
+    <div translate="no" className="notranslate inspection-form inspection-page" style={styles.container}>
       
       {/* TOAST DE NOTIFICAÇÃO CENTRALIZADO */}
       {notificacao.exibir && (
-        <div style={styles.toastContainerCentral}>
+        <div style={styles.toastContainerCentral} className="inspection-toast" role="status" aria-live="polite">
           <div style={{
             ...styles.toastBox,
-            backgroundColor: notificacao.tipo === 'sucesso' ? '#10b981' : '#ef4444'
-          }}>
+            backgroundColor: notificacao.tipo === 'sucesso' ? 'var(--success)' : 'var(--danger)'
+          }} className="inspection-toast-box">
             {notificacao.tipo === 'sucesso' ? (
               <CheckCircle2 size={24} color="#fff" style={{ flexShrink: 0 }} />
             ) : (
@@ -484,6 +484,14 @@ export default function FormVistoria({ user }) {
           <span className="inspection-eyebrow">Nova operação</span>
           <h2 style={styles.headerTitle}>Registrar vistoria</h2>
           <p>Preencha os dados, adicione evidências e finalize com segurança.</p>
+          {placa && <span className="vehicle-plate-display">{placa}</span>}
+          <span
+            className={`inspection-connection inspection-connection--${online ? 'online' : 'offline'}`}
+            role="status"
+          >
+            {online ? <Wifi size={15} /> : <WifiOff size={15} />}
+            {online ? 'Conectado e sincronizando' : 'Sem internet — salvamento local disponível'}
+          </span>
         </div>
         <div className="inspection-progress" aria-label="Progresso da vistoria">
           <strong>{Math.min(fotosCapturadas.length, 10)}/10</strong>
@@ -491,35 +499,48 @@ export default function FormVistoria({ user }) {
         </div>
       </div>
       
-      <div style={styles.scrollContent}>
-        
+      <div style={styles.scrollContent} className="inspection-scroll-content">
+        {!rascunhoCarregado && (
+          <div className="inspection-restore-state" role="status" aria-live="polite">
+            <Loader2 size={18} className="animate-spin" />
+            Restaurando dados salvos neste aparelho...
+          </div>
+        )}
+
         {/* SEÇÃO 1: DETALHES DO VEÍCULO */}
         <section className="inspection-section" style={styles.section}>
-          <div style={styles.sectionHeader}>
+          <div style={styles.sectionHeader} className="inspection-section-heading">
             <Car size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Detalhes do Veículo</span>
           </div>
-          <div style={styles.inputWrapper}>
+          <div style={styles.inputWrapper} className="inspection-field">
+            <label htmlFor="vistoria-placa">Placa do veículo</label>
             <input 
+              id="vistoria-placa"
+              className="vehicle-plate-input"
               type="text" 
-              placeholder="Placa do Veículo" 
+              placeholder="ABC1D23"
               value={placa} 
               onChange={(e) => setPlaca(e.target.value.toUpperCase())} 
               style={styles.input} 
+              autoComplete="off"
+              spellCheck="false"
             />
           </div>
         </section>
 
         {/* SEÇÃO 2: INFORMAÇÕES DO CLIENTE */}
         <section className="inspection-section" style={styles.section}>
-          <div style={styles.sectionHeader}>
+          <div style={styles.sectionHeader} className="inspection-section-heading">
             <User size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Informações do Cliente</span>
           </div>
           
           <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <label htmlFor="vistoria-cliente" style={{ display: 'block', marginBottom: '7px' }}>Cliente</label>
+            <div className="inspection-client-actions" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
               <input 
+                id="vistoria-cliente"
                 type="text" 
                 placeholder={modoNovoCliente ? "CADASTRANDO NOVO..." : "Buscar ou Selecionar Cliente"} 
                 value={modoNovoCliente ? "" : termoBusca} 
@@ -535,16 +556,16 @@ export default function FormVistoria({ user }) {
             </div>
 
             {mostrarDropdown && (
-              <div style={styles.dropdownContainer}>
-                <div onClick={activarModoNovoCliente} style={styles.dropdownOptionNew}>
+              <div style={styles.dropdownContainer} className="inspection-client-dropdown">
+                <button type="button" onClick={activarModoNovoCliente} style={styles.dropdownOptionNew} className="inspection-client-new">
                   <Plus size={16} /> ADICIONAR NOVO CLIENTE...
-                </div>
+                </button>
                 <div style={{ height: '1px', background: 'rgba(255,255,255,0.05)', margin: '4px 0' }} />
                 {clientesFiltrados.length > 0 ? (
                   clientesFiltrados.map((cli, idx) => (
-                    <div key={idx} onClick={() => selecionarClienteExistente(cli)} style={styles.dropdownOption}>
+                    <button type="button" key={idx} onClick={() => selecionarClienteExistente(cli)} style={styles.dropdownOption} className="inspection-client-option">
                       {cli}
-                    </div>
+                    </button>
                   ))
                 ) : (
                   <div style={styles.dropdownNoResults}>NENHUM CLIENTE ENCONTRADO</div>
@@ -554,7 +575,7 @@ export default function FormVistoria({ user }) {
           </div>
 
           {modoNovoCliente && (
-            <div style={styles.newClientBox}>
+            <div style={styles.newClientBox} className="inspection-new-client">
               <div style={{ display: 'flex', gap: '8px' }}>
                 <input 
                   type="text" 
@@ -563,47 +584,59 @@ export default function FormVistoria({ user }) {
                   onChange={(e) => setInputNovoCliente(e.target.value.toUpperCase())} 
                   style={styles.inputSmall} 
                 />
-                <button type="button" onClick={confirmarEInserirClienteNaLista} disabled={loading} style={styles.btnConfirmarCliente}>
+                <button type="button" onClick={confirmarEInserirClienteNaLista} disabled={loading} style={styles.btnConfirmarCliente} className="inspection-new-client-button" aria-label="Adicionar cliente">
                   <ArrowRight size={20} color="#fff" />
                 </button>
               </div>
-              <span onClick={() => { setModoNovoCliente(false); setTermoBusca(''); setCliente(''); }} style={styles.cancelarNovoBtn}>
+              <button type="button" onClick={() => { setModoNovoCliente(false); setTermoBusca(''); setCliente(''); }} style={styles.cancelarNovoBtn}>
                 Cancelar e voltar para a busca
-              </span>
+              </button>
             </div>
           )}
         </section>
         
         {/* SEÇÃO 3: SERVIÇO E EQUIPE */}
         <section className="inspection-section" style={styles.section}>
-          <div style={styles.sectionHeader}>
+          <div style={styles.sectionHeader} className="inspection-section-heading">
             <Settings size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Serviço e Equipe</span>
           </div>
-          <div style={styles.inputGroupVertical}>
-            <select value={equipe} onChange={(e) => setEquipe(e.target.value)} style={styles.select}>
-              <option value="" disabled>Selecione a Equipe</option>
-              {equipesDisponiveis.map(eq => <option key={eq} value={eq}>{eq}</option>)}
-            </select>
-          
-            <select value={tipoServico} onChange={(e) => setTipoServico(e.target.value)} style={styles.select}>
-              <option value="" disabled>Tipo de Serviço</option>
-              {tiposServicoDisponiveis.map(tipo => <option key={tipo} value={tipo}>{tipo}</option>)}
-            </select>
-            
-            <select value={status} onChange={(e) => setStatus(e.target.value)} style={styles.select}>
-              {statusDisponiveis.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
+          <div style={styles.inputGroupVertical} className="inspection-input-grid">
+            <div className="inspection-field">
+              <label htmlFor="vistoria-equipe">Equipe</label>
+              <select id="vistoria-equipe" value={equipe} onChange={(e) => setEquipe(e.target.value)} style={styles.select}>
+                <option value="" disabled>Selecione a equipe</option>
+                {equipesDisponiveis.map(eq => <option key={eq} value={eq}>{eq}</option>)}
+              </select>
+            </div>
+
+            <div className="inspection-field">
+              <label htmlFor="vistoria-servico">Tipo de serviço</label>
+              <select id="vistoria-servico" value={tipoServico} onChange={(e) => setTipoServico(e.target.value)} style={styles.select}>
+                <option value="" disabled>Selecione o serviço</option>
+                {tiposServicoDisponiveis.map(tipo => <option key={tipo} value={tipo}>{tipo}</option>)}
+              </select>
+            </div>
+
+            <div className="inspection-field">
+              <label htmlFor="vistoria-status">Status</label>
+              <select id="vistoria-status" value={status} onChange={(e) => setStatus(e.target.value)} style={styles.select}>
+                {statusDisponiveis.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </div>
           </div>
         </section>
 
         {/* SEÇÃO 4: OBSERVAÇÕES E FOTOS */}
         <section className="inspection-section" style={styles.section}>
-          <div style={styles.sectionHeader}>
+          <div style={styles.sectionHeader} className="inspection-section-heading">
             <ClipboardList size={16} color="#63b3ed" />
             <span style={styles.sectionTitle}>Evidências</span>
           </div>
-          <textarea placeholder="Observações adicionais..." value={observacao} onChange={(e) => setObservacao(e.target.value)} style={styles.textarea} />
+          <div className="inspection-field">
+            <label htmlFor="vistoria-observacao">Observações adicionais</label>
+            <textarea id="vistoria-observacao" placeholder="Registre informações relevantes da inspeção" value={observacao} onChange={(e) => setObservacao(e.target.value)} style={styles.textarea} />
+          </div>
 
           <PhotoCapturePanel
             fotos={fotosCapturadas}

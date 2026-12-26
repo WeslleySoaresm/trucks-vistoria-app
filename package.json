@@ -23,6 +23,8 @@
     "@capacitor/ios": "^8.6.3",
     "@capacitor/network": "^8.0.1",
     "@capacitor/status-bar": "^8.0.4",
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-semi-condensed": "^6.0.0",
     "@supabase/supabase-js": "^2.102.1",
     "ably": "^2.21.0",
     "lucide-react": "^1.7.0",
