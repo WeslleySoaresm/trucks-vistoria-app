@@ -91,6 +91,7 @@ export default function FormCadastroUsuario() {
           <select value={tipoUsuario} onChange={(e) => setTipoUsuario(e.target.value)} style={styles.select}>
             <option value="funcionario">Funcionário / Inspecionador</option>
             <option value="gestor">Gestor Administrativo</option>
+            <option value="admin">Administrador</option>
           </select>
         </div>
 

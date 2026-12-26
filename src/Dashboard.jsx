@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileDown, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
+import { FileDown, CheckCircle2, XCircle, AlertTriangle, Car, ClipboardList } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import StoredPhoto from './components/StoredPhoto';
 import { baixarFotoArmazenada } from './utils/storagePhotos';
@@ -7,10 +7,12 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, 
   ResponsiveContainer, Cell
 } from 'recharts';
+import ChecklistKpis from './ChecklistKpis';
 
 const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
 
 export default function Dashboard() {
+  const [analiseAtiva, setAnaliseAtiva] = useState('vistorias');
   const [registrosRaw, setRegistrosRaw] = useState([]);
   const [loading, setLoading] = useState(true);
   const [equipeFiltrada, setEquipeFiltrada] = useState('TODAS');
@@ -225,10 +227,35 @@ export default function Dashboard() {
     return { bg: '#edf2f7', color: '#4a5568' };
   };
 
-  if (loading) return <div style={styles.loading}>Carregando estatísticas...</div>;
+  if (loading && analiseAtiva === 'vistorias') return <div style={styles.loading}>Carregando estatísticas...</div>;
 
   return (
     <div style={styles.pageWrapper}>
+      <div className="dashboard-analysis-tabs" role="tablist" aria-label="Tipo de análise gerencial">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={analiseAtiva === 'vistorias'}
+          className={analiseAtiva === 'vistorias' ? 'is-active' : ''}
+          onClick={() => setAnaliseAtiva('vistorias')}
+        >
+          <ClipboardList size={18} /> Vistorias
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={analiseAtiva === 'checklist'}
+          className={analiseAtiva === 'checklist' ? 'is-active' : ''}
+          onClick={() => setAnaliseAtiva('checklist')}
+        >
+          <Car size={18} /> Checklist veicular
+        </button>
+      </div>
+
+      {analiseAtiva === 'checklist' ? (
+        <ChecklistKpis />
+      ) : (
+        <>
       
       {/* TOAST DE NOTIFICAÇÃO CENTRALIZADO NO CENTRO DA TELA */}
       {notificacao.exibir && (
@@ -416,6 +443,8 @@ export default function Dashboard() {
           </table>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

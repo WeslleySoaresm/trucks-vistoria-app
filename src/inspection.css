@@ -299,6 +299,69 @@
   margin-top: 16px;
 }
 
+.photo-damage-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.photo-damage-choice legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.photo-damage-choice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.photo-guide {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.photo-guide-error {
+  padding: 12px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.photo-guide-select,
+.photo-capture-category {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-weight: 700;
+}
+
+.inspection-form .photo-guide-select select,
+.inspection-form .photo-capture-category select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+}
+
 .inspection-form .photo-capture-actions {
   gap: 10px;
 }
@@ -470,5 +533,15 @@
     left: 0;
     margin: 0;
     padding: 10px 12px max(10px, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .inspection-submit {
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 74px);
+  }
+
+  body:has(.inspection-form) .theme-toggle {
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 160px);
   }
 }

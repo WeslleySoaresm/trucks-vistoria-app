@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using TrucksVistoria.Infrastructure;
+using TrucksVistoria.API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddHttpClient<SupabaseSessionService>();
 
 // 2. Configuração do Banco de Dados
 builder.Services.AddDbContext<AppDbContext>(options =>

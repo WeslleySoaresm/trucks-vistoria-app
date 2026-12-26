@@ -66,6 +66,7 @@ Entities/
  ChecklistEntrada.cs
  Clientes.cs
  dashboard.cs
+ RolePermission.cs
  Usuario.cs
  Veiculo.cs
  Vistoria.cs

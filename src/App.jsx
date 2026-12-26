@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from './supabaseClient';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -10,11 +10,13 @@ import Dashboard from './Dashboard';
 import DashboardFuncionario from './DashboardFuncionario';
 import HistoricoVistorias from './HistoricoVistorias'; 
 import Instrucoes from './Instrucoes';
-import { LogOut, LayoutDashboard, ClipboardList, Trophy, HelpCircle, History, Database, Car, UserPlus } from 'lucide-react';
+import { LogOut, LayoutDashboard, ClipboardList, Trophy, HelpCircle, History, Database, Car, UserPlus, ShieldCheck } from 'lucide-react';
 import DashboardGestor from './DashboardGestor';
 import CheckCar from './CheckCar';
 
 import FormCadastroUsuario from './FormCadastroUsuario';
+import PermissoesRoles from './PermissoesRoles';
+import { normalizarRole, permissoesPadrao } from './utils/permissions';
 
 const abaSalva = () => {
   try {
@@ -50,6 +52,8 @@ export default function App() {
   // 💾 ESTADO PARA O PERFIL OFICIAL DO POSTGRESQL (Evita injeções e gambiarras)
   const [perfilDb, setPerfilDb] = useState(null);
   const [carregandoPerfil, setCarregandoPerfil] = useState(false);
+  const [permissoes, setPermissoes] = useState(permissoesPadrao('funcionario'));
+  const [carregandoPermissoes, setCarregandoPermissoes] = useState(false);
 
   const [modoAtualizarSenha, setModoAtualizarSenha] = useState(false);
   const [novaSenha, setNovaSenha] = useState('');
@@ -68,14 +72,17 @@ export default function App() {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
+      setCarregandoPermissoes(Boolean(session));
       setLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       setSession(session);
+      setCarregandoPermissoes(Boolean(session));
       
       if (event === 'SIGNED_OUT') {
         setPerfilDb(null); // Limpa o estado ao deslogar
+        setPermissoes(permissoesPadrao('funcionario'));
       }
 
       if (event === 'PASSWORD_RECOVERY') {
@@ -171,6 +178,74 @@ export default function App() {
     carregarPerfilUsuario();
   }, [session]);
 
+  const rolePerfil = normalizarRole(perfilDb?.tipoUsuario || perfilDb?.cargo);
+  const roleCargo = normalizarRole(perfilDb?.cargo);
+  const roleAtual = rolePerfil === 'admin' || roleCargo === 'admin'
+    ? 'admin'
+    : perfilDb
+      ? normalizarRole(perfilDb.tipoUsuario || perfilDb.cargo)
+      : session?.user?.email?.toLowerCase().trim() === (emailAdmin ? emailAdmin.toLowerCase().trim() : '')
+        ? 'admin'
+        : 'funcionario';
+  const isPlatformAdmin = Boolean(perfilDb) && roleAtual === 'admin';
+  const isAdmin = roleAtual === 'admin' || roleAtual === 'gestor';
+  const podeAcessar = useCallback(modulo => Boolean(permissoes[modulo]), [permissoes]);
+
+  const carregarPermissoes = useCallback(async () => {
+    if (!session) {
+      setPermissoes(permissoesPadrao('funcionario'));
+      return;
+    }
+
+    setCarregandoPermissoes(true);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      if (!data.session?.access_token) throw new Error('Sessão sem token de acesso.');
+
+      const response = await fetch('https://trucks-vistoria-app-1.onrender.com/api/usuario/permissoes', {
+        headers: { Authorization: `Bearer ${data.session.access_token}` }
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text() || 'Não foi possível sincronizar as permissões.');
+      }
+
+      const payload = await response.json();
+      const roleServidor = payload.role === 'admin' ? 'admin' : roleAtual;
+      setPermissoes(
+        roleServidor === 'admin'
+          ? permissoesPadrao('admin')
+          : { ...permissoesPadrao(roleServidor), ...(payload.permissions || {}) }
+      );
+    } catch (error) {
+      console.warn('Permissões remotas indisponíveis; usando os acessos padrão do perfil:', error);
+      setPermissoes(permissoesPadrao(roleAtual));
+    } finally {
+      setCarregandoPermissoes(false);
+    }
+  }, [roleAtual, session]);
+
+  useEffect(() => {
+    if (!session || carregandoPerfil) return;
+    const timer = window.setTimeout(carregarPermissoes, 0);
+    return () => window.clearTimeout(timer);
+  }, [session, carregandoPerfil, carregarPermissoes]);
+
+  useEffect(() => {
+    if (carregandoPermissoes) return;
+    const modulos = Object.entries(permissoes)
+      .filter(([, permitido]) => permitido)
+      .map(([modulo]) => modulo);
+    if (modulos.includes(abaAtiva) || abaAtiva === 'dev_cadastro') return;
+
+    const primeiraTela = ['nova', 'admin', 'dados', 'meta', 'historico', 'checkcar', 'ajuda']
+      .find(modulo => permissoes[modulo]);
+    if (!primeiraTela) return;
+    const timer = window.setTimeout(() => setAbaAtiva(primeiraTela), 0);
+    return () => window.clearTimeout(timer);
+  }, [abaAtiva, carregandoPermissoes, permissoes]);
+
   const handleAtualizarSenha = async (e) => {
     e.preventDefault();
     if (novaSenha.length < 6) {
@@ -192,7 +267,7 @@ export default function App() {
   };
 
   if (loading) return <TelaCarregamento mensagem="Iniciando sistema..." />;
-  if (carregandoPerfil) return <TelaCarregamento mensagem="Sincronizando dados com o servidor..." />;
+  if (carregandoPerfil || (session && carregandoPermissoes)) return <TelaCarregamento mensagem="Sincronizando dados e acessos..." />;
 
   if (modoAtualizarSenha) {
     return (
@@ -226,10 +301,6 @@ export default function App() {
   const userEmail = session?.user?.email ? session.user.email.toLowerCase().trim() : "";
   
   // 🔐 Validação de Regras Administrativas baseadas no perfil real retornado do banco
-  const isAdmin = perfilDb 
-    ? (perfilDb.tipoUsuario?.toLowerCase() === 'admin' || perfilDb.cargo?.toLowerCase() === 'admin' || perfilDb.tipoUsuario?.toLowerCase() === 'gestor')
-    : (userEmail === (emailAdmin ? emailAdmin.toLowerCase().trim() : ""));
-
   return (
     <div style={s.appWrapper} className="app-shell">
       {/* HEADER PREMIUM */}
@@ -245,7 +316,7 @@ export default function App() {
             </div>
           </div>
           <span className={`app-role-badge ${isAdmin ? 'app-role-badge--admin' : ''}`}>
-            {isAdmin ? "GESTOR" : "EQUIPE"} · {userEmail}
+            {isPlatformAdmin ? "ADMINISTRADOR" : isAdmin ? "GESTOR" : "EQUIPE"} · {userEmail}
           </span>
         </div>
         
@@ -263,7 +334,7 @@ export default function App() {
 
       {/* NAVEGAÇÃO ESTILO TABS MODERNAS */}
       <nav style={s.nav} className="app-nav">
-        <button 
+        {podeAcessar('nova') && <button
           onClick={() => setAbaAtiva('nova')} 
           style={abaAtiva === 'nova' ? s.tabActive : s.tab}
           className={abaAtiva === 'nova' ? 'app-nav-item is-active' : 'app-nav-item'}
@@ -271,11 +342,11 @@ export default function App() {
         >
           <ClipboardList size={18} />
           Nova
-        </button>
+        </button>}
 
-        {isAdmin ? (
+        {isAdmin && (
           <>
-            <button 
+            {podeAcessar('admin') && <button
               onClick={() => setAbaAtiva('admin')} 
               style={abaAtiva === 'admin' ? s.tabActive : s.tab}
               className={abaAtiva === 'admin' ? 'app-nav-item is-active' : 'app-nav-item'}
@@ -283,9 +354,9 @@ export default function App() {
             >
               <LayoutDashboard size={18} />
               Painel
-            </button>
+            </button>}
             
-            <button 
+            {podeAcessar('dados') && <button
               onClick={() => setAbaAtiva('dados')} 
               style={abaAtiva === 'dados' ? s.tabActive : s.tab}
               className={abaAtiva === 'dados' ? 'app-nav-item is-active' : 'app-nav-item'}
@@ -293,11 +364,13 @@ export default function App() {
             >
               <Database size={18} />
               Gestão Dados
-            </button>
+            </button>}
           </>
-        ) : (
+        )}
+
+        {!isAdmin && (
           <>
-            <button 
+            {podeAcessar('meta') && <button
               onClick={() => setAbaAtiva('meta')} 
               style={abaAtiva === 'meta' ? s.tabActive : s.tab}
               className={abaAtiva === 'meta' ? 'app-nav-item is-active' : 'app-nav-item'}
@@ -305,8 +378,8 @@ export default function App() {
             >
               <Trophy size={18} />
               Meta
-            </button>
-            <button 
+            </button>}
+            {podeAcessar('historico') && <button
               onClick={() => setAbaAtiva('historico')} 
               style={abaAtiva === 'historico' ? s.tabActive : s.tab}
               className={abaAtiva === 'historico' ? 'app-nav-item is-active' : 'app-nav-item'}
@@ -314,13 +387,13 @@ export default function App() {
             >
               <History size={18} />
               Histórico
-            </button>
+            </button>}
           </>
         )}
         
-        <button type="button" className={abaAtiva === 'checkcar' ? 'app-nav-item is-active' : 'app-nav-item'} onClick={() => setAbaAtiva('checkcar')} style={abaAtiva === 'checkcar' ? s.tabActive : s.tab}>
+        {podeAcessar('checkcar') && <button type="button" className={abaAtiva === 'checkcar' ? 'app-nav-item is-active' : 'app-nav-item'} onClick={() => setAbaAtiva('checkcar')} style={abaAtiva === 'checkcar' ? s.tabActive : s.tab}>
           <Car size={18} /> CheckCar
-        </button>
+        </button>}
 
         {/* ABA DO CHAT: Visível para toda a operação mapeada */}
        {/* <button 
@@ -329,6 +402,16 @@ export default function App() {
         >
           <MessageSquare size={18} />
           Chat Interno
+        </button>}
+
+        {isPlatformAdmin && <button
+          onClick={() => setAbaAtiva('permissoes')}
+          style={abaAtiva === 'permissoes' ? s.tabActive : s.tab}
+          className={abaAtiva === 'permissoes' ? 'app-nav-item is-active' : 'app-nav-item'}
+          type="button"
+        >
+          <ShieldCheck size={18} />
+          Acessos
         </button>}
 
         {/* 🔒 ABA EXCLUSIVA DO DESENVOLVEDOR MASTER */}
@@ -344,7 +427,7 @@ export default function App() {
           </button>
         )}
 
-        <button 
+        {podeAcessar('ajuda') && <button
           onClick={() => setAbaAtiva('ajuda')} 
           style={abaAtiva === 'ajuda' ? s.tabActive : s.tab}
           className={abaAtiva === 'ajuda' ? 'app-nav-item is-active' : 'app-nav-item'}
@@ -352,30 +435,30 @@ export default function App() {
         >
           <HelpCircle size={18} />
           Ajuda
-        </button>
+        </button>}
       </nav>
 
       {/* CONTEÚDO PRINCIPAL */}
       <main style={s.mainContent} className="app-content">
-        {abaAtiva === 'nova' && <FormVistoria user={session.user} />}
+        {abaAtiva === 'nova' && podeAcessar('nova') && <FormVistoria user={session.user} />}
 
-        {abaAtiva === 'admin' && isAdmin && (
+        {abaAtiva === 'admin' && isAdmin && podeAcessar('admin') && (
           <div key="admin-view">
             <DashboardGestor />
           </div>
         )}
 
-        {abaAtiva === 'dados' && isAdmin && (
+        {abaAtiva === 'dados' && isAdmin && podeAcessar('dados') && (
           <div key="dados-view">
             <Dashboard />
           </div>
         )}
         
-        {abaAtiva === 'checkcar' && <CheckCar user={session.user} />}
+        {abaAtiva === 'checkcar' && podeAcessar('checkcar') && <CheckCar user={session.user} />}
         
-        {abaAtiva === 'meta' && !isAdmin && <DashboardFuncionario user={session.user} />}
+        {abaAtiva === 'meta' && !isAdmin && podeAcessar('meta') && <DashboardFuncionario user={session.user} />}
 
-        {abaAtiva === 'historico' && !isAdmin && (
+        {abaAtiva === 'historico' && !isAdmin && podeAcessar('historico') && (
           <HistoricoVistorias user={session.user} />
         )}
 
@@ -386,7 +469,19 @@ export default function App() {
           <FormCadastroUsuario />
         )}
         
-        {abaAtiva === 'ajuda' && <Instrucoes />}
+        {abaAtiva === 'permissoes' && isPlatformAdmin && (
+          <PermissoesRoles onAtualizar={carregarPermissoes} />
+        )}
+
+        {abaAtiva === 'ajuda' && podeAcessar('ajuda') && <Instrucoes />}
+
+        {!Object.values(permissoes).some(Boolean) && (
+          <section className="access-empty-state" role="status">
+            <ShieldCheck size={32} />
+            <h2>Nenhum módulo liberado</h2>
+            <p>Solicite ao administrador que revise os acessos do seu perfil.</p>
+          </section>
+        )}
       </main>
     </div>
   );
