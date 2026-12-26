@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertCircle, Camera, CheckCircle2, Clock3, ImagePlus, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 
 function Miniatura({ foto, onRemove, onRetry }) {
   const [url] = useState(() => URL.createObjectURL(foto.blob));
@@ -16,6 +16,15 @@ function Miniatura({ foto, onRemove, onRetry }) {
     erro: 'Erro no envio',
     enviado: 'Enviada'
   };
+
+  const icones = {
+    otimizando: Loader2,
+    enviando: Loader2,
+    pendente: Clock3,
+    erro: AlertCircle,
+    enviado: CheckCircle2
+  };
+  const IconeStatus = icones[foto.estado] || Clock3;
 
   return (
     <div className="photo-capture-item">
@@ -35,6 +44,7 @@ function Miniatura({ foto, onRemove, onRetry }) {
         </button>
       </div>
       <div className={`photo-capture-status photo-capture-status--${foto.estado}`}>
+        <IconeStatus size={13} className={['otimizando', 'enviando'].includes(foto.estado) ? 'animate-spin' : ''} />
         {textos[foto.estado] || textos.pendente}
       </div>
       {foto.erro && <div className="photo-capture-error">{foto.erro}</div>}
@@ -106,6 +116,11 @@ export default function PhotoCapturePanel({
       />
 
       <div className="photo-capture-grid">
+        {fotos.length === 0 && (
+          <div className="inspection-empty-evidence">
+            Nenhuma evidência adicionada. Tire uma foto ou escolha uma imagem da galeria.
+          </div>
+        )}
         {fotos.map(foto => (
           <Miniatura
             key={`${foto.id}:${foto.blob.size}`}

@@ -204,58 +204,6 @@
 }
 
 
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
 body {
   margin: 0;
   background: #1a202c;
@@ -437,42 +385,6 @@ code,
   display: inline-flex;
   border-radius: 4px;
   color: var(--text-h);
-}
-
-:root,
-:root[data-theme='light'] {
-  --app-bg: #f6f7fb;
-  --surface: #ffffff;
-  --surface-soft: #f0f1f8;
-  --surface-glass: rgba(255, 255, 255, 0.88);
-  --input-bg: #f7f8fc;
-  --text: #17182b;
-  --text-soft: #55576d;
-  --muted: #7a7d93;
-  --border: #e5e6ef;
-  --accent: #6657e8;
-  --accent-dark: #4c3ed1;
-  --accent-soft: #ece9ff;
-  --success: #18a77b;
-  --shadow-sm: 0 8px 22px rgba(27, 29, 61, 0.07);
-  --shadow-lg: 0 24px 65px rgba(27, 29, 61, 0.12);
-}
-
-:root[data-theme='dark'] {
-  --app-bg: #11121a;
-  --surface: #1a1c28;
-  --surface-soft: #222432;
-  --surface-glass: rgba(26, 28, 40, 0.9);
-  --input-bg: #13151f;
-  --text: #f6f6fb;
-  --text-soft: #d4d5df;
-  --muted: #9699ac;
-  --border: #343746;
-  --accent: #8b7cf7;
-  --accent-dark: #7665ec;
-  --accent-soft: rgba(139, 124, 247, 0.16);
-  --shadow-sm: 0 8px 22px rgba(0, 0, 0, 0.24);
-  --shadow-lg: 0 24px 65px rgba(0, 0, 0, 0.35);
 }
 
 body {
@@ -899,49 +811,8 @@ code {
   to { opacity: 1; transform: translateY(0); }
 }
 
-:root,
-:root[data-theme='light'] {
-  --app-bg: #f5f6fa;
-  --surface: #ffffff;
-  --surface-soft: #f7f8fc;
-  --surface-glass: rgba(255, 255, 255, 0.92);
-  --input-bg: #fafbfe;
-  --text: #202235;
-  --text-soft: #51556c;
-  --muted: #7c8095;
-  --border: #e5e7f0;
-  --accent: #6255e7;
-  --accent-dark: #4c40c9;
-  --accent-soft: #efedff;
-  --success: #149b72;
-  --danger: #e05262;
-  --shadow-xs: 0 2px 8px rgba(27, 29, 61, 0.05);
-  --shadow-sm: 0 12px 30px rgba(27, 29, 61, 0.08);
-  --shadow-lg: 0 28px 80px rgba(27, 29, 61, 0.14);
-}
-
-:root[data-theme='dark'] {
-  --app-bg: #101117;
-  --surface: #191b24;
-  --surface-soft: #20222e;
-  --surface-glass: rgba(25, 27, 36, 0.92);
-  --input-bg: #141620;
-  --text: #f5f6fb;
-  --text-soft: #d4d6e2;
-  --muted: #969bad;
-  --border: #303340;
-  --accent: #8b7cf7;
-  --accent-dark: #7767eb;
-  --accent-soft: rgba(139, 124, 247, 0.15);
-  --shadow-xs: 0 2px 8px rgba(0, 0, 0, 0.14);
-  --shadow-sm: 0 12px 30px rgba(0, 0, 0, 0.22);
-  --shadow-lg: 0 28px 80px rgba(0, 0, 0, 0.38);
-}
-
 body {
-  background:
-    radial-gradient(circle at 8% 5%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 24rem),
-    var(--app-bg);
+  background: var(--app-bg);
 }
 
 .app-shell {
@@ -967,7 +838,7 @@ body {
   align-items: center;
   justify-content: center;
   border-radius: 14px;
-  background: linear-gradient(145deg, var(--accent), #8e7dff);
+  background: var(--accent);
   color: #fff;
   font-size: 13px;
   font-weight: 900;
@@ -1311,6 +1182,8 @@ body {
 @media (max-width: 900px) {
   .app-header {
     padding-inline: 18px !important;
+    backdrop-filter: none !important;
+    background: var(--surface) !important;
   }
 
   .app-nav .app-nav-item {
