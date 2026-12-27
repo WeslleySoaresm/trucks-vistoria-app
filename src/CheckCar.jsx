@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Info, ShieldAlert, Gauge, X, FileText, Search } from 'lucide-react';
+import { CheckCircle2, Info, ShieldAlert, Gauge, X, FileText, Search, Undo2, CarFront } from 'lucide-react';
 import FinalReportView from './FinalReportView';
+import AsyncState from './components/AsyncState';
+import { SkeletonLines } from './components/Skeleton';
+import { TIPOS_AVARIA } from './utils/checkcarAvarias';
 
 import { API_URL } from './utils/api';
 
@@ -12,6 +15,8 @@ export default function CheckCar({ user }) {
   const [showSearch, setShowSearch] = useState(false);     
   const [searchTerm, setSearchTerm] = useState('');       
   const [searchResults, setSearchResults] = useState([]); 
+  const [buscandoRelatorios, setBuscandoRelatorios] = useState(false);
+  const [erroBusca, setErroBusca] = useState('');
   const [selectedReport, setSelectedReport] = useState(null); 
   // =========================================================================
 
@@ -20,8 +25,8 @@ export default function CheckCar({ user }) {
   });
   
   const [nivelCombustivel, setNivelCombustivel] = useState('R');
-  const [avariasCarro, setAvariasCarro] = useState({});
-  const [pecaSelecionada, setPecaSelecionada] = useState(null);
+  const [avariasCarro, setAvariasCarro] = useState([]);
+  const [tipoDanoSelecionado, setTipoDanoSelecionado] = useState('A');
 
   const [pneus, setPneus] = useState({
     dianteiroDireito: { marca: '', estado: '' },
@@ -67,13 +72,19 @@ export default function CheckCar({ user }) {
     setChecklistItens(prev => ({ ...prev, [item]: status }));
   };
 
-  const aplicarAvariaPeça = (tipoAvaria) => {
-    if (!pecaSelecionada) return;
-    setAvariasCarro(prev => ({
-      ...prev,
-      [pecaSelecionada]: tipoAvaria === 'OK' ? null : tipoAvaria
-    }));
-    setPecaSelecionada(null);
+  const registrarAvaria = event => {
+    const area = event.currentTarget.getBoundingClientRect();
+    const origemTeclado = event.detail === 0;
+    const x = origemTeclado ? 50 : ((event.clientX - area.left) / area.width) * 100;
+    const y = origemTeclado ? 50 : ((event.clientY - area.top) / area.height) * 100;
+    const id = globalThis.crypto?.randomUUID?.() || `avaria-${Date.now()}-${Math.random()}`;
+
+    setAvariasCarro(prev => [...prev, {
+      id,
+      tipo: tipoDanoSelecionado,
+      x: Number(Math.min(100, Math.max(0, x)).toFixed(2)),
+      y: Number(Math.min(100, Math.max(0, y)).toFixed(2))
+    }]);
   };
 
   const salvarChecklistEntrada = async () => {
@@ -115,7 +126,7 @@ export default function CheckCar({ user }) {
       alert("Checklist de Entrada GMC salvo com sucesso!");
       
       setDadosVeiculo({ placa: '', modelo: '', cor: '', ano: '', combustivel: '', cliente: '', telefone: '', km: '' });
-      setAvariasCarro({});
+      setAvariasCarro([]);
       setChecklistItens(itensVistoriaLista.reduce((acc, item) => ({ ...acc, [item]: 'S' }), {}));
       setPneus({
         dianteiroDireito: { marca: '', estado: '' },
@@ -137,7 +148,9 @@ export default function CheckCar({ user }) {
   // BUSCAR RELATÓRIOS NA API (Mantido com Normalização de Chaves de resposta)
   const buscarRelatorios = async () => {
     if (searchTerm.trim().length < 2) return;
-    setLoading(true);
+    setBuscandoRelatorios(true);
+    setErroBusca('');
+    setSearchResults([]);
     try {
       const response = await fetch(`${API_URL}/CheckCar/search?term=${searchTerm}`);
       if (!response.ok) throw new Error("Erro na busca de relatórios.");
@@ -145,27 +158,15 @@ export default function CheckCar({ user }) {
       setSearchResults(data);
     } catch (err) {
       console.error(err);
-      alert(`Falha na busca: ${err.message}`);
+      setErroBusca(err.message || 'Não foi possível buscar os relatórios.');
     } finally {
-      setLoading(false);
+      setBuscandoRelatorios(false);
     }
   };
 
-  const pecasMapeadas = [
-    { id: 'frente', nome: 'Para-choque Dianteiro / Grade', top: '50%', left: '12%', width: '25px', height: '60px' },
-    { id: 'capo', nome: 'Capô Dianteiro', top: '50%', left: '30%', width: '65px', height: '55px' },
-    { id: 'para_brisa', nome: 'Para-brisa', top: '50%', left: '41%', width: '20px', height: '55px' },
-    { id: 'teto', nome: 'Teto / Capota', top: '50%', left: '51%', width: '55px', height: '55px' },
-    { id: 'vidro_traseiro', nome: 'Vidro Traseiro', top: '50%', left: '61%', width: '20px', height: '55px' },
-    { id: 'traseira', nome: 'Tampa do Porta-Malas', top: '50%', left: '69%', width: '40px', height: '55px' },
-    { id: 'traseira_bumper', nome: 'Para-choque Traseiro', top: '50%', left: '79%', width: '20px', height: '60px' },
-    { id: 'lateral_esquerda_cima', nome: 'Lateral Esquerda (Cima no Layout)', top: '16%', left: '49%', width: '180px', height: '40px' },
-    { id: 'lateral_direita_baixo', nome: 'Lateral Direita (Baixo no Layout)', top: '84%', left: '49%', width: '180px', height: '40px' },
-  ];
-
   return (
-    <div style={styles.container}>
-      <div style={styles.header}>
+    <div style={styles.container} className="checkcar-page operational-page">
+      <div style={styles.header} className="checkcar-page-header">
         <div className="checkcar-header-row">
           <div>
             <h2 style={styles.title}>Checklist de Entrada (C.F)</h2>
@@ -197,10 +198,25 @@ export default function CheckCar({ user }) {
           </div>
 
           <div style={styles.resultsContainer}>
-            {loading && <p style={styles.infoTxt}>Carregando...</p>}
-            {!loading && searchResults.length === 0 && searchTerm && <p style={styles.infoTxt}>Nenhum relatório encontrado para "{searchTerm}".</p>}
-            
-            {searchResults.map(report => (
+            {buscandoRelatorios ? (
+              <div style={{ padding: '12px 4px' }} role="status" aria-label="Buscando relatórios">
+                <SkeletonLines lines={4} />
+              </div>
+            ) : erroBusca ? (
+              <AsyncState
+                compact
+                type="error"
+                title="Falha ao buscar relatórios"
+                message={erroBusca}
+                onRetry={buscarRelatorios}
+              />
+            ) : searchResults.length === 0 && searchTerm ? (
+              <AsyncState
+                compact
+                title="Nenhum relatório encontrado"
+                message={`Não há resultados para "${searchTerm}".`}
+              />
+            ) : searchResults.map(report => (
               <div 
                 key={report.id || report.Id} 
                 style={styles.reportItem} 
@@ -211,8 +227,8 @@ export default function CheckCar({ user }) {
                   <span style={styles.tag}>{report.data_cadastro || report.DataCadastro || report.dataCriacao || 'N/D'}</span>
                 </div>
                 <div style={styles.reportDetailItem}>
-                  <span>🚗 {report.modelo || report.Modelo || 'N/D'} | {report.cor || report.Cor || 'N/D'} | {report.ano || report.Ano || 'N/D'}</span>
-                  <span style={{textAlign: 'right'}}>👤 {report.cliente || report.Cliente || 'N/D'}</span>
+                  <span>{report.modelo || report.Modelo || 'N/D'} | {report.cor || report.Cor || 'N/D'} | {report.ano || report.Ano || 'N/D'}</span>
+                  <span style={{textAlign: 'right'}}>{report.cliente || report.Cliente || 'N/D'}</span>
                 </div>
               </div>
             ))}
@@ -221,9 +237,9 @@ export default function CheckCar({ user }) {
       )}
 
       {/* BLOCO 1: DADOS DO VEÍCULO E CLIENTE */}
-      <div style={styles.card}>
-        <div style={styles.cardHeader}><span style={{fontSize: '18px'}}>🚗</span> Dados de Entrada</div>
-        <div style={styles.gridForm}>
+      <div style={styles.card} className="checkcar-card">
+        <div style={styles.cardHeader} className="checkcar-section-title"><CarFront size={18} /> Dados de entrada</div>
+        <div style={styles.gridForm} className="checkcar-input-grid">
           <input placeholder="PLACA" value={dadosVeiculo.placa} onChange={e => handleInputChange('placa', e.target.value)} style={styles.input} />
           <input placeholder="MODELO" value={dadosVeiculo.modelo} onChange={e => handleInputChange('modelo', e.target.value)} style={styles.input} />
           <input placeholder="COR" value={dadosVeiculo.cor} onChange={e => handleInputChange('cor', e.target.value)} style={styles.input} />
@@ -237,7 +253,7 @@ export default function CheckCar({ user }) {
 
       <div style={styles.splitLayout} className="checkcar-split-layout">
         <div style={styles.leftColumn} className="checkcar-column">
-          <div style={styles.cardInternal}>
+          <div style={styles.cardInternal} className="checkcar-card checkcar-fuel-card">
             <div style={styles.cardHeader}><Gauge size={18} color="#60a5fa" /> Nível de Combustível</div>
             <div style={styles.combustivelFlex}>
               {['R', '1/4', '1/2', '3/4', '1/1'].map(nivel => (
@@ -253,61 +269,58 @@ export default function CheckCar({ user }) {
             </div>
           </div>
 
-          <div style={styles.mapaContainer}>
+          <div style={styles.mapaContainer} className="checkcar-card checkcar-damage-card">
             <div style={styles.cardHeader}><ShieldAlert size={18} color="#f87171" /> Mapeamento de Avarias Visuais</div>
-            <p style={styles.infoTxt}>Clique diretamente sobre o contorno das peças para registrar danos:</p>
-            
-            <div style={styles.carWrapper}>
-              <img src="/contorno-carro.png" alt="Mapeamento Veicular" style={styles.carImg} />
-              
-              {pecasMapeadas.map(peca => {
-                const possuiAvaria = avariasCarro[peca.id];
-                return (
-                  <button
-                    key={peca.id}
-                    type="button"
-                    onClick={() => setPecaSelecionada(peca.id)}
-                    title={peca.nome}
-                    style={{
-                      ...styles.pecaBotao,
-                      top: peca.top,
-                      left: peca.left,
-                      width: peca.width,
-                      height: peca.height,
-                      backgroundColor: possuiAvaria ? 'rgba(239, 68, 68, 0.5)' : 'rgba(59, 130, 246, 0.04)',
-                      borderColor: possuiAvaria ? '#ef4444' : 'rgba(255,255,255,0.1)'
-                    }}
-                  >
-                    {possuiAvaria ? <span style={styles.badgeAvaria}>{possuiAvaria}</span> : null}
-                  </button>
-                );
-              })}
+            <p style={styles.infoTxt}>Escolha o tipo de dano e clique sobre o desenho:</p>
+            <div className="checkcar-damage-types" role="group" aria-label="Tipo de dano">
+              {TIPOS_AVARIA.map(dano => (
+                <button
+                  key={dano.valor}
+                  type="button"
+                  className={tipoDanoSelecionado === dano.valor ? 'is-active' : ''}
+                  onClick={() => setTipoDanoSelecionado(dano.valor)}
+                  aria-pressed={tipoDanoSelecionado === dano.valor}
+                  title={dano.label}
+                >
+                  {dano.valor}
+                </button>
+              ))}
             </div>
-
-            {pecaSelecionada && (
-              <div style={styles.avariaModal}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <h4 style={{ margin: 0, fontSize: '13px', color: '#f1f5f9' }}>Dano em: {pecasMapeadas.find(p => p.id === pecaSelecionada)?.nome}</h4>
-                  <button type="button" onClick={() => setPecaSelecionada(null)} style={styles.btnCloseModal}><X size={16} /></button>
-                </div>
-                <div style={styles.avariaOpcoesGrid}>
-                  <button type="button" onClick={() => aplicarAvariaPeça('A')} style={styles.btnOpcaoAvaria}>[A] Amassado</button>
-                  <button type="button" onClick={() => aplicarAvariaPeça('R')} style={styles.btnOpcaoAvaria}>[R] Riscado</button>
-                  <button type="button" onClick={() => aplicarAvariaPeça('X')} style={styles.btnOpcaoAvaria}>[X] Quebrado</button>
-                  <button type="button" onClick={() => aplicarAvariaPeça('F')} style={styles.btnOpcaoAvaria}>[F] Faltante</button>
-                  <button type="button" onClick={() => aplicarAvariaPeça('T')} style={styles.btnOpcaoAvaria}>[T] Trincado</button>
-                  <button type="button" onClick={() => aplicarAvariaPeça('M')} style={styles.btnOpcaoAvaria}>[M] Manchado</button>
-                  <button type="button" onClick={() => aplicarAvariaPeça('OK')} style={styles.btnLimparAvaria}>Sem Avarias (OK)</button>
-                </div>
-              </div>
-            )}
-
-            <div style={styles.legendaBox}>
+            <button
+              type="button"
+              className="checkcar-damage-canvas"
+              onClick={registrarAvaria}
+              aria-label={`Marcar dano ${tipoDanoSelecionado} no desenho do veículo`}
+            >
+              <img src="/carro.png" alt="Desenho do veículo para marcar avarias" style={styles.carImg} />
+              {avariasCarro.map(avaria => (
+                <span
+                  className="checkcar-damage-marker"
+                  key={avaria.id}
+                  style={{ left: `${avaria.x}%`, top: `${avaria.y}%` }}
+                  aria-hidden="true"
+                >
+                  {avaria.tipo}
+                </span>
+              ))}
+            </button>
+            <div className="checkcar-damage-actions">
+              <button
+                type="button"
+                onClick={() => setAvariasCarro(prev => prev.slice(0, -1))}
+                disabled={avariasCarro.length === 0}
+                aria-label="Desfazer última avaria marcada"
+              >
+                <Undo2 size={18} /> Desfazer última marcação
+              </button>
+              <span role="status">{avariasCarro.length} marcação(ões)</span>
+            </div>
+            <div style={styles.legendaBox} className="checkcar-damage-legend">
               <strong>Legenda:</strong> A: Amassado | R: Riscado | X: Quebrado | F: Faltante | T: Trincado | M: Manchado
             </div>
           </div>
 
-          <div style={styles.cardInternal}>
+          <div style={styles.cardInternal} className="checkcar-card checkcar-tires-card">
             <div style={styles.cardHeader}><Info size={16} color="#60a5fa" /> Verificação de Pneus</div>
             <table style={styles.tablePneus} className="checkcar-tires-table">
               <thead>
@@ -350,7 +363,7 @@ export default function CheckCar({ user }) {
           </div>
         </div>
 
-        <div style={styles.checklistItensBox} className="checkcar-column checkcar-checklist">
+        <div style={styles.checklistItensBox} className="checkcar-column checkcar-checklist checkcar-card">
           <div style={styles.cardHeader}><Info size={18} color="#10b981" /> Itens de Vistoria e Verificação</div>
           <div style={styles.scrollChecklist}>
             {itensVistoriaLista.map(item => (
@@ -363,6 +376,8 @@ export default function CheckCar({ user }) {
                       type="button"
                       onClick={() => alternarStatusItem(item, st)}
                       style={checklistItens[item] === st ? styles.btnStatusAtivo : styles.btnStatusInativo}
+                      aria-pressed={checklistItens[item] === st}
+                      aria-label={`${item}: ${st}`}
                     >
                       {st}
                     </button>
@@ -377,8 +392,8 @@ export default function CheckCar({ user }) {
         </div>
       </div>
 
-      <div style={styles.card}>
-        <div style={styles.cardHeader}>Demais Observações do Perito</div>
+      <div style={styles.card} className="checkcar-card checkcar-observations">
+        <div style={styles.cardHeader}>Demais observações do perito</div>
         <textarea 
           placeholder="Escreva aqui observações adicionais..." 
           value={observacoes} 
@@ -387,7 +402,7 @@ export default function CheckCar({ user }) {
         />
       </div>
 
-      <button onClick={salvarChecklistEntrada} disabled={loading} style={styles.btnSalvarTudo}>
+      <button type="button" onClick={salvarChecklistEntrada} disabled={loading} style={styles.btnSalvarTudo} className="checkcar-submit-button">
         {loading ? "SALVANDO..." : <><CheckCircle2 size={20} /> FINALIZAR ENTRADA E GERAR RELATÓRIO</>}
       </button>
 

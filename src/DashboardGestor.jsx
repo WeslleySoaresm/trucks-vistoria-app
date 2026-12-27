@@ -1,13 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { supabase } from './supabaseClient';
-import { BarChart3, Users, Truck, Calendar, Search, ShieldCheck, RefreshCw, FileText, ArrowUp, PieChart, TrendingUp, Activity } from 'lucide-react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { BarChart3, Users, Truck, Calendar, Search, ShieldCheck, RefreshCw, FileText, ArrowUp, PieChart, TrendingUp, Activity, Camera } from 'lucide-react';
+import AsyncState from './components/AsyncState';
+import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 
 const API_URL = "https://trucks-vistoria-app-1.onrender.com/api";
 
+const rotuloStatus = status => {
+  const valor = String(status || '').toLowerCase();
+  if (valor.includes('proc')) return 'Em processo';
+  if (valor.includes('concl')) return 'Concluída';
+  if (valor.includes('inic')) return 'Inicial';
+  return String(status || 'Inicial').replaceAll('_', ' ');
+};
+
 export default function DashboardGestor() {
   const [loading, setLoading] = useState(true);
+  const [erroCarregamento, setErroCarregamento] = useState('');
   const [vistorias, setVistorias] = useState([]);
-  const [filtradas, setFiltradas] = useState([]);
   const [showScrollTop, setShowScrollTop] = useState(false);
   
   // Filtros do Gestor
@@ -47,6 +56,7 @@ export default function DashboardGestor() {
 
   const carregarDadosGestor = async () => {
     setLoading(true);
+    setErroCarregamento('');
     try {
       const response = await fetch(`${API_URL}/Vistoria`);
       if (!response.ok) throw new Error("Erro ao buscar dados gerenciais");
@@ -70,6 +80,7 @@ export default function DashboardGestor() {
       calcularMetricas(formatados);
     } catch (err) {
       console.error("Erro no painel do gestor:", err);
+      setErroCarregamento(err.message || 'Não foi possível carregar o painel.');
     } finally {
       setLoading(false);
     }
@@ -115,7 +126,7 @@ export default function DashboardGestor() {
   };
 
   // Filtros inteligentes corrigidos para ignorar diferenças de underlines, espaços e nomenclaturas
-  useEffect(() => {
+  const filtradas = useMemo(() => {
     let resultado = vistorias;
 
     if (busca.trim() !== '') {
@@ -152,48 +163,78 @@ export default function DashboardGestor() {
       });
     }
 
-    setFiltradas(resultado);
+    return resultado;
   }, [busca, filtroEquipe, filtroStatus, vistorias]);
 
   useEffect(() => {
-    carregarDadosGestor();
+    const timer = window.setTimeout(carregarDadosGestor, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Encontra o maior valor para calibrar a escala visual dos gráficos
   const maxServicos = Math.max(...Object.values(dadosGraficoServicos), 1);
   const maxDias = Math.max(...Object.values(dadosGraficoDias), 1);
 
-  return (
-    <div style={styles.container}>
-      {/* HEADER DO GESTOR */}
-      <div style={styles.header}>
-        <div>
-          <h2 style={styles.title}><ShieldCheck size={24} color="#63b3ed" /> Painel do Gestor</h2>
-          <p style={styles.subtitle}>Visão analítica e auditoria de vistorias em tempo real</p>
-        </div>
-        <button onClick={carregarDadosGestor} disabled={loading} style={styles.btnAtualizar}>
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Atualizar
-        </button>
+  const cabecalho = (
+    <div style={styles.header} className="operational-page-header">
+      <div>
+        <h1 style={styles.title}><ShieldCheck size={24} /> Painel de vistorias</h1>
+        <p style={styles.subtitle}>Visão analítica e auditoria de vistorias em tempo real</p>
       </div>
+      <button type="button" onClick={carregarDadosGestor} disabled={loading} style={styles.btnAtualizar} aria-label="Atualizar painel de vistorias">
+        <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Atualizar
+      </button>
+    </div>
+  );
+
+  if (loading) {
+    return (
+      <div style={styles.container} className="dashboard-manager operational-page" aria-busy="true">
+        {cabecalho}
+        <SkeletonCards count={3} columns={3} />
+        <div style={{ marginTop: 24 }}>
+          <SkeletonTable rows={6} columns={6} label="Carregando painel gerencial" />
+        </div>
+      </div>
+    );
+  }
+
+  if (erroCarregamento) {
+    return (
+      <div style={styles.container} className="operational-page">
+        {cabecalho}
+        <AsyncState
+          type="error"
+          title="Não foi possível carregar o painel"
+          message={erroCarregamento}
+          onRetry={carregarDadosGestor}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div style={styles.container} className="dashboard-manager operational-page">
+      {cabecalho}
 
       {/* BLOCO DE CARD DE INDICAÇÃO / KPIS */}
-      <div style={styles.kpiGrid}>
-        <div style={styles.kpiCard}>
+      <div style={styles.kpiGrid} className="dashboard-manager-kpis">
+        <div style={styles.kpiCard} className="operational-card">
           <div style={styles.kpiHeader}><FileText size={20} color="#63b3ed" /> <span>Total Vistorias</span></div>
           <span style={styles.kpiValue}>{kpis.total}</span>
         </div>
-        <div style={styles.kpiCard}>
+        <div style={styles.kpiCard} className="operational-card">
           <div style={styles.kpiHeader}><BarChart3 size={20} color="#48bb78" /> <span>Concluídas</span></div>
           <span style={{ ...styles.kpiValue, color: '#48bb78' }}>{kpis.concluidas}</span>
         </div>
-        <div style={styles.kpiCard}>
+        <div style={styles.kpiCard} className="operational-card">
           <div style={styles.kpiHeader}><Truck size={20} color="#ed8936" /> <span>Frota Atendida</span></div>
           <span style={styles.kpiValue}>{kpis.placasUnicas} <small style={{fontSize: '12px', color: '#a0aec0'}}>veículos</small></span>
         </div>
       </div>
 
       {/* RANKING VISUAL DE PRODUTIVIDADE POR EQUIPE */}
-      <div style={styles.sectionCard}>
+      <div style={styles.sectionCard} className="operational-card">
         <h4 style={styles.sectionTitle}><Users size={16} color="#63b3ed" /> Produtividade por Equipe</h4>
         <div style={styles.rankingContainer}>
           {Object.keys(rankingEquipes).length > 0 ? (
@@ -216,7 +257,7 @@ export default function DashboardGestor() {
       </div>
 
       {/* FILTROS DE AUDITORIA */}
-      <div style={styles.filterSection}>
+      <div style={styles.filterSection} className="dashboard-manager-filters">
         <div style={styles.searchBox}>
           <Search size={18} color="#4a5568" style={styles.searchIcon} />
           <input 
@@ -241,19 +282,17 @@ export default function DashboardGestor() {
           <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} style={styles.selectFiltragem}>
             <option value="TODOS">Todos Status</option>
             <option value="inicial">Inicial</option>
-            <option value="em_processo">Em Processo</option>
+            <option value="em_processo">Em processo</option>
             <option value="concluida">Concluída</option>
           </select>
         </div>
       </div>
 
       {/* LISTA GERAL DE AUDITORIA DE VISTORIAS */}
-      <div style={styles.tableCard}>
+      <div style={styles.tableCard} className="operational-card dashboard-manager-table">
         <h4 style={{ ...styles.sectionTitle, padding: '15px 20px 5px 20px', margin: 0 }}>Registros Recentes ({filtradas.length})</h4>
         <div style={styles.tableWrapper}>
-          {loading ? (
-            <p style={{ textAlign: 'center', color: '#94a3b8', padding: '20px' }}>Carregando dados consolidados...</p>
-          ) : filtradas.length > 0 ? (
+          {filtradas.length > 0 ? (
             <table style={styles.table}>
               <thead>
                 <tr>
@@ -272,20 +311,26 @@ export default function DashboardGestor() {
                     <td style={styles.td}><strong>{v.placa}</strong></td>
                     <td style={styles.td} title={v.cliente}>{v.cliente.length > 15 ? v.cliente.substring(0, 15) + '...' : v.cliente}</td>
                     <td style={styles.td}>{v.equipe}</td>
-                    <td style={styles.td}><span style={styles.photoCount}>📸 {v.qtdFotos}</span></td>
+                    <td style={styles.td}><span style={styles.photoCount} className="operational-inline-icon"><Camera size={15} /> {v.qtdFotos}</span></td>
                     <td style={styles.td}>
                       <span style={{
                         ...styles.statusBadge,
                         backgroundColor: v.status.includes('concl') ? 'rgba(72, 187, 120, 0.2)' : v.status.includes('proc') ? 'rgba(237, 137, 54, 0.2)' : 'rgba(156, 163, 175, 0.2)',
                         color: v.status.includes('concl') ? '#48bb78' : v.status.includes('proc') ? '#ed8936' : '#94a3b8'
-                      }}>{v.status}</span>
+                      }}>{rotuloStatus(v.status)}</span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <p style={{ textAlign: 'center', color: '#94a3b8', padding: '20px' }}>Nenhuma vistoria corresponde aos filtros aplicados.</p>
+            <AsyncState
+              compact
+              title={vistorias.length ? 'Nenhum resultado com estes filtros' : 'Nenhuma vistoria registrada'}
+              message={vistorias.length
+                ? 'Altere a busca, equipe ou status para consultar outros registros.'
+                : 'Os indicadores serão preenchidos após a primeira vistoria.'}
+            />
           )}
         </div>
       </div>

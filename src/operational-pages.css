@@ -1,0 +1,461 @@
+.operational-page {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.operational-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.operational-page-header h1,
+.dashboard-manager h1,
+.user-registration h1 {
+  margin: 0;
+  color: var(--text) !important;
+  font-family: var(--heading);
+  font-size: clamp(32px, 3vw, 48px) !important;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+.operational-page-icon {
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 52px;
+  border-radius: 16px;
+  color: #fff;
+  background: var(--accent);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.operational-card {
+  border: 1px solid var(--border) !important;
+  border-radius: var(--card-radius) !important;
+  background: var(--surface) !important;
+  box-shadow: var(--card-shadow) !important;
+}
+
+.operational-inline-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.operational-icon-button {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  color: var(--text-soft) !important;
+  background: var(--surface) !important;
+  box-shadow: var(--shadow-xs) !important;
+  cursor: pointer;
+}
+
+.operational-icon-button:hover {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+}
+
+.operational-icon-button--danger {
+  border-color: color-mix(in srgb, var(--danger) 25%, var(--border)) !important;
+  color: var(--danger) !important;
+  background: var(--danger-soft) !important;
+}
+
+.operational-icon-button--danger:hover {
+  border-color: var(--danger) !important;
+  color: #fff !important;
+  background: var(--danger) !important;
+}
+
+.dashboard-manager .operational-page-header p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.dashboard-manager .operational-page-header > button {
+  min-height: 48px;
+  padding: 0 20px !important;
+  border-radius: 14px !important;
+  background: var(--accent) !important;
+  color: #fff !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.dashboard-manager-kpis {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+}
+
+.dashboard-manager-kpis .operational-card {
+  min-height: 150px;
+  padding: 24px !important;
+}
+
+.dashboard-manager .operational-card h4,
+.dashboard-manager .operational-card h5 {
+  color: var(--text) !important;
+}
+
+.dashboard-manager-filters {
+  margin: 24px 0 !important;
+  padding: 18px !important;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.dashboard-manager-filters input,
+.dashboard-manager-filters select {
+  min-height: 48px;
+  border-radius: 12px !important;
+  border-color: var(--border) !important;
+  background: var(--input-bg) !important;
+  color: var(--text) !important;
+}
+
+.dashboard-manager-table {
+  overflow: hidden;
+}
+
+.dashboard-manager-table table th,
+.data-management-table table th {
+  color: var(--muted) !important;
+  background: var(--surface-soft) !important;
+  font-size: 12px !important;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.dashboard-manager-table table td,
+.data-management-table table td {
+  border-color: var(--border) !important;
+  color: var(--text-soft) !important;
+}
+
+.dashboard-manager-table table tbody tr:hover,
+.data-management-table table tbody tr:hover {
+  background: var(--accent-soft) !important;
+}
+
+.data-management {
+  padding-top: 0 !important;
+}
+
+.data-management .dashboard-analysis-tabs {
+  max-width: 540px;
+  margin-bottom: 24px;
+  padding: 5px;
+  border-radius: 16px;
+}
+
+.data-management-summary {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+  overflow: visible !important;
+}
+
+.data-management-summary > div {
+  min-width: 0;
+  margin: 0 !important;
+  padding: 18px !important;
+  border: 1px solid var(--border) !important;
+  border-left-width: 4px !important;
+  border-radius: 16px !important;
+  background: var(--surface) !important;
+  box-shadow: var(--shadow-xs) !important;
+}
+
+.data-management-chart {
+  padding: 24px !important;
+}
+
+.data-management-chart h3 {
+  color: var(--text) !important;
+}
+
+.data-export-button {
+  min-height: 46px;
+  padding: 0 18px !important;
+  border-radius: 12px !important;
+  background: var(--accent) !important;
+  color: #fff !important;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.data-management-table {
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.data-management-table table {
+  background: var(--surface);
+}
+
+.data-management-table [style*='background: rgb(45, 55, 72)'],
+.data-management-table [style*='background-color: rgb(45, 55, 72)'] {
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+.data-modal-overlay {
+  background: rgba(11, 9, 24, 0.68) !important;
+  backdrop-filter: blur(7px);
+}
+
+.data-confirm-dialog {
+  color: var(--text) !important;
+}
+
+.data-confirm-dialog h3,
+.data-photo-dialog h3 {
+  color: var(--text) !important;
+}
+
+.data-confirm-dialog p {
+  color: var(--muted) !important;
+}
+
+.data-confirm-dialog button,
+.data-photo-dialog button {
+  min-height: 44px;
+}
+
+.data-photo-dialog {
+  width: min(900px, 92vw) !important;
+  max-width: 900px !important;
+  color: var(--text) !important;
+  background: var(--surface) !important;
+}
+
+.inspection-page {
+  max-width: 1180px !important;
+  margin-inline: auto;
+}
+
+.inspection-form {
+  max-width: 1180px !important;
+  border-radius: var(--card-radius) !important;
+  background: var(--app-bg) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+.inspection-hero {
+  min-height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0 !important;
+  border-radius: var(--card-radius);
+  background: var(--surface) !important;
+  box-shadow: var(--card-shadow);
+}
+
+.inspection-scroll-content {
+  padding-inline: 0 !important;
+  background: transparent !important;
+}
+
+.inspection-section {
+  margin-bottom: 24px !important;
+  padding: 28px !important;
+  border-radius: var(--card-radius) !important;
+  box-shadow: var(--card-shadow) !important;
+}
+
+.inspection-section-heading span {
+  font-size: 16px !important;
+}
+
+.inspection-input-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.inspection-form input,
+.inspection-form select,
+.inspection-form textarea {
+  min-height: 52px;
+  border-radius: 12px !important;
+}
+
+.inspection-form .photo-capture-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.inspection-form .photo-capture-item,
+.inspection-empty-evidence {
+  border-radius: 16px;
+}
+
+.inspection-submit {
+  margin-inline: 0 !important;
+  padding-inline: 24px !important;
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+
+.inspection-submit button {
+  border-radius: 14px !important;
+}
+
+.user-registration {
+  max-width: 980px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  padding: 36px !important;
+  border-radius: var(--card-radius) !important;
+  color: var(--text);
+  background: var(--surface) !important;
+  border-color: var(--border) !important;
+  box-shadow: var(--card-shadow) !important;
+}
+
+.user-registration-header {
+  justify-content: flex-start;
+  margin-bottom: 8px;
+}
+
+.user-registration > p {
+  color: var(--muted) !important;
+  font-size: 14px !important;
+}
+
+.user-registration form {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px 18px !important;
+  margin-top: 28px;
+}
+
+.user-registration-field label {
+  color: var(--text-soft) !important;
+  font-size: 14px !important;
+  font-weight: 700;
+}
+
+.user-registration-field input,
+.user-registration-field select {
+  min-height: 52px;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  background: var(--input-bg) !important;
+  color: var(--text) !important;
+}
+
+.user-registration-field:nth-child(4) {
+  grid-column: 2;
+}
+
+.user-registration-submit {
+  grid-column: 1 / -1;
+  min-height: 54px;
+  margin-top: 4px !important;
+  border-radius: 14px !important;
+  background: var(--accent) !important;
+}
+
+@media (max-width: 1100px) {
+  .dashboard-manager-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .inspection-form .photo-capture-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .operational-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 20px;
+  }
+
+  .dashboard-manager .operational-page-header > button {
+    width: 100%;
+  }
+
+  .dashboard-manager-kpis,
+  .data-management-summary,
+  .user-registration form {
+    grid-template-columns: 1fr !important;
+  }
+
+  .dashboard-manager-filters {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dashboard-manager-table table,
+  .data-management-table table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .data-management .dashboard-analysis-tabs {
+    max-width: none;
+  }
+
+  .data-management-table {
+    border-radius: 16px !important;
+  }
+
+  .inspection-form {
+    border-radius: 0 !important;
+  }
+
+  .inspection-hero {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inspection-section {
+    padding: 20px 16px !important;
+    border-radius: 16px !important;
+  }
+
+  .inspection-input-grid,
+  .inspection-form .photo-capture-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .inspection-submit {
+    right: 0;
+    left: 0;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .user-registration {
+    padding: 24px 18px !important;
+    border-radius: 16px !important;
+  }
+
+  .user-registration-field:nth-child(4),
+  .user-registration-submit {
+    grid-column: 1;
+  }
+}

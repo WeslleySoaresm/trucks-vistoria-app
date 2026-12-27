@@ -302,15 +302,15 @@ export default function App() {
   
   // 🔐 Validação de Regras Administrativas baseadas no perfil real retornado do banco
   return (
-    <div style={s.appWrapper} className="app-shell">
-      {/* HEADER PREMIUM */}
-      <header style={s.header} className="app-header">
-        <div style={s.userInfo}>
+    <div className="app-shell">
+      <aside className="app-sidebar" aria-label="Navegação principal">
+        <header className="app-header">
+        <div className="app-user-info">
           <div className="app-brand-row">
             <span className="app-brand-mark">CF</span>
             <div>
               <span className="app-brand">CHECK<span>FROTA</span></span>
-              <span style={s.userEmailText} className="app-user-email">
+              <span className="app-user-email">
                 {perfilDb?.empresaNome?.toUpperCase() || "Operações de frota"}
               </span>
             </div>
@@ -323,7 +323,6 @@ export default function App() {
         <button 
           type="button"
           onClick={async () => await supabase.auth.signOut()} 
-          style={s.btnLogout}
           className="app-logout"
           aria-label="Sair do sistema"
         >
@@ -332,11 +331,9 @@ export default function App() {
         </button>
       </header>
 
-      {/* NAVEGAÇÃO ESTILO TABS MODERNAS */}
-      <nav style={s.nav} className="app-nav">
+        <nav className="app-nav">
         {podeAcessar('nova') && <button
           onClick={() => setAbaAtiva('nova')} 
-          style={abaAtiva === 'nova' ? s.tabActive : s.tab}
           className={abaAtiva === 'nova' ? 'app-nav-item is-active' : 'app-nav-item'}
           type="button"
         >
@@ -348,7 +345,6 @@ export default function App() {
           <>
             {podeAcessar('admin') && <button
               onClick={() => setAbaAtiva('admin')} 
-              style={abaAtiva === 'admin' ? s.tabActive : s.tab}
               className={abaAtiva === 'admin' ? 'app-nav-item is-active' : 'app-nav-item'}
               type="button"
             >
@@ -358,7 +354,6 @@ export default function App() {
             
             {podeAcessar('dados') && <button
               onClick={() => setAbaAtiva('dados')} 
-              style={abaAtiva === 'dados' ? s.tabActive : s.tab}
               className={abaAtiva === 'dados' ? 'app-nav-item is-active' : 'app-nav-item'}
               type="button"
             >
@@ -372,7 +367,6 @@ export default function App() {
           <>
             {podeAcessar('meta') && <button
               onClick={() => setAbaAtiva('meta')} 
-              style={abaAtiva === 'meta' ? s.tabActive : s.tab}
               className={abaAtiva === 'meta' ? 'app-nav-item is-active' : 'app-nav-item'}
               type="button"
             >
@@ -381,7 +375,6 @@ export default function App() {
             </button>}
             {podeAcessar('historico') && <button
               onClick={() => setAbaAtiva('historico')} 
-              style={abaAtiva === 'historico' ? s.tabActive : s.tab}
               className={abaAtiva === 'historico' ? 'app-nav-item is-active' : 'app-nav-item'}
               type="button"
             >
@@ -391,7 +384,7 @@ export default function App() {
           </>
         )}
         
-        {podeAcessar('checkcar') && <button type="button" className={abaAtiva === 'checkcar' ? 'app-nav-item is-active' : 'app-nav-item'} onClick={() => setAbaAtiva('checkcar')} style={abaAtiva === 'checkcar' ? s.tabActive : s.tab}>
+        {podeAcessar('checkcar') && <button type="button" className={abaAtiva === 'checkcar' ? 'app-nav-item is-active' : 'app-nav-item'} onClick={() => setAbaAtiva('checkcar')}>
           <Car size={18} /> CheckCar
         </button>}
 
@@ -406,7 +399,6 @@ export default function App() {
 
         {isPlatformAdmin && <button
           onClick={() => setAbaAtiva('permissoes')}
-          style={abaAtiva === 'permissoes' ? s.tabActive : s.tab}
           className={abaAtiva === 'permissoes' ? 'app-nav-item is-active' : 'app-nav-item'}
           type="button"
         >
@@ -418,7 +410,6 @@ export default function App() {
         {userEmail === "correweslleysoares@gmail.com" && (
           <button 
             onClick={() => setAbaAtiva('dev_cadastro')} 
-            style={abaAtiva === 'dev_cadastro' ? s.tabActive : s.tab}
             className={abaAtiva === 'dev_cadastro' ? 'app-nav-item is-active' : 'app-nav-item'}
             type="button"
           >
@@ -429,17 +420,17 @@ export default function App() {
 
         {podeAcessar('ajuda') && <button
           onClick={() => setAbaAtiva('ajuda')} 
-          style={abaAtiva === 'ajuda' ? s.tabActive : s.tab}
           className={abaAtiva === 'ajuda' ? 'app-nav-item is-active' : 'app-nav-item'}
           type="button"
         >
           <HelpCircle size={18} />
           Ajuda
         </button>}
-      </nav>
+        </nav>
+      </aside>
 
       {/* CONTEÚDO PRINCIPAL */}
-      <main style={s.mainContent} className="app-content">
+      <main className="app-content">
         {abaAtiva === 'nova' && podeAcessar('nova') && <FormVistoria user={session.user} />}
 
         {abaAtiva === 'admin' && isAdmin && podeAcessar('admin') && (
@@ -488,15 +479,5 @@ export default function App() {
 }
 
 const s = {
-  appWrapper: { minHeight: '100vh', backgroundColor: 'var(--app-bg)', display: 'flex', flexDirection: 'column', fontFamily: '"Inter", sans-serif' },
   loadingScreen: { minHeight: '100svh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', boxSizing: 'border-box', backgroundColor: 'var(--app-bg)', color: 'var(--text)', fontSize: '18px' },
-  header: { background: 'var(--surface-glass)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255, 255, 255, 0.05)', padding: '12px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, zIndex: 100 },
-  userInfo: { display: 'flex', flexDirection: 'column', gap: '4px' },
-  userEmailText: { color: '#a0aec0', fontSize: '13px', fontWeight: '500' },
-  badge: { fontSize: '10px', color: '#fff', padding: '2px 8px', borderRadius: '6px', fontWeight: '900', width: 'fit-content', letterSpacing: '0.5px' },
-  btnLogout: { background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)', padding: '8px 16px', borderRadius: '10px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s' },
-  nav: { display: 'flex', background: 'var(--surface-glass)', padding: '8px', margin: '15px', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.05)', gap: '8px', overflowX: 'auto' },
-  tab: { flex: 1, padding: '12px', border: 'none', background: 'transparent', color: '#718096', fontWeight: '700', cursor: 'pointer', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '11px', transition: 'all 0.3s', minWidth: '60px' },
-  tabActive: { flex: 1, padding: '12px', border: 'none', background: '#3182ce', color: '#fff', fontWeight: '700', cursor: 'pointer', borderRadius: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px', fontSize: '11px', boxShadow: '0 4px 15px rgba(49, 130, 206, 0.4)', transition: 'all 0.3s', minWidth: '60px' },
-  mainContent: { padding: '0 15px 30px 15px', flex: 1, maxWidth: '1200px', width: '100%', margin: '0 auto', boxSizing: 'border-box' }
 };

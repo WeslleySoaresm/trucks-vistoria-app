@@ -4,6 +4,8 @@ import { supabase } from './supabaseClient';
 import { MODULOS } from './utils/permissions';
 
 import { API_URL } from './utils/api';
+import AsyncState from './components/AsyncState';
+import { SkeletonCards } from './components/Skeleton';
 const ROLES = [
   { id: 'gestor', title: 'Gestor', description: 'Gestão operacional e painéis' },
   { id: 'funcionario', title: 'Funcionário', description: 'Execução das vistorias' }
@@ -92,9 +94,21 @@ export default function PermissoesRoles({ onAtualizar }) {
 
   if (carregando) {
     return (
-      <section className="permissions-panel permissions-state" aria-live="polite">
-        <Loader2 className="animate-spin" size={26} />
-        <p>Carregando permissões da empresa...</p>
+      <section className="permissions-panel" aria-busy="true">
+        <SkeletonCards count={2} columns={2} />
+      </section>
+    );
+  }
+
+  if (erro && Object.keys(matriz).length === 0) {
+    return (
+      <section className="permissions-panel">
+        <AsyncState
+          type="error"
+          title="Não foi possível carregar as permissões"
+          message={erro}
+          onRetry={carregar}
+        />
       </section>
     );
   }

@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertCircle,
   AlertTriangle,
   CarFront,
   CheckCircle2,
   Gauge,
-  Loader2,
   RefreshCw,
   ShieldX,
   Wrench
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { API_URL } from './utils/api';
+import AsyncState from './components/AsyncState';
+import { SkeletonCards, SkeletonTable } from './components/Skeleton';
+import { normalizarAvarias } from './utils/checkcarAvarias';
 
 function jsonSeguro(valor) {
   if (!valor) return {};
@@ -41,7 +42,7 @@ function normalizarRegistro(registro) {
     km: String(primeiroValor(registro, 'km', 'Km') || 'N/D'),
     telefone: String(primeiroValor(registro, 'telefone', 'Telefone') || 'Sem contato'),
     observacoes: String(primeiroValor(registro, 'observacoes', 'Observacoes') || ''),
-    avarias: jsonSeguro(primeiroValor(registro, 'avariasCarroJson', 'AvariasCarroJson')),
+    avarias: normalizarAvarias(primeiroValor(registro, 'avariasCarroJson', 'AvariasCarroJson')),
     checklist: jsonSeguro(primeiroValor(registro, 'checklistItensJson', 'ChecklistItensJson')),
     pneus: jsonSeguro(primeiroValor(registro, 'pneusJson', 'PneusJson')),
     combustivel: String(primeiroValor(registro, 'nivelCombustivel', 'NivelCombustivel') || 'N/D')
@@ -100,8 +101,7 @@ export default function ChecklistKpis() {
     const reprovados = registros.reduce((total, item) =>
       total + Object.values(item.checklist).filter(valor => ['N', 'A', 'M'].includes(valor)).length, 0);
     const totalItens = aprovados + atencao + reprovados;
-    const avarias = registros.reduce((total, item) =>
-      total + Object.values(item.avarias).filter(Boolean).length, 0);
+    const avarias = registros.reduce((total, item) => total + item.avarias.length, 0);
     const pneusPreenchidos = registros.reduce((total, item) =>
       total + Object.values(item.pneus)
         .filter(pneu => pneu?.marca || pneu?.estado || pneu?.Marca || pneu?.Estado).length, 0);
@@ -122,7 +122,7 @@ export default function ChecklistKpis() {
       placas: new Set(registros.map(item => item.placa)).size,
       clientes: new Set(registros.map(item => item.cliente.toUpperCase())).size,
       comObservacoes: registros.filter(item => item.observacoes.trim()).length,
-      veiculosComAvaria: registros.filter(item => Object.values(item.avarias).some(Boolean)).length,
+      veiculosComAvaria: registros.filter(item => item.avarias.length > 0).length,
       avarias,
       aprovados,
       atencao,
@@ -136,21 +136,23 @@ export default function ChecklistKpis() {
 
   if (carregando) {
     return (
-      <section className="checklist-analytics-state">
-        <Loader2 size={28} className="animate-spin" />
-        <p>Calculando indicadores dos checklists...</p>
+      <section className="checklist-analytics" aria-busy="true">
+        <SkeletonCards count={7} />
+        <div style={{ marginTop: 24 }}>
+          <SkeletonTable rows={5} columns={5} label="Carregando indicadores dos checklists" />
+        </div>
       </section>
     );
   }
 
   if (erro) {
     return (
-      <section className="checklist-analytics-state checklist-analytics-state--error" role="alert">
-        <AlertCircle size={30} />
-        <h3>Não foi possível carregar os KPIs</h3>
-        <p>{erro}</p>
-        <button type="button" onClick={carregar}><RefreshCw size={17} /> Tentar novamente</button>
-      </section>
+      <AsyncState
+        type="error"
+        title="Não foi possível carregar os KPIs"
+        message={erro}
+        onRetry={carregar}
+      />
     );
   }
 
