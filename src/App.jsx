@@ -395,7 +395,7 @@ export default function App() {
         >
           <MessageSquare size={18} />
           Chat Interno
-        </button>}
+        </button> */}
 
         {isPlatformAdmin && <button
           onClick={() => setAbaAtiva('permissoes')}
