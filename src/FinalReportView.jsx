@@ -1,5 +1,6 @@
 import React from 'react';
 import { Printer, X } from 'lucide-react';
+import { nomeTipoAvaria, normalizarAvarias } from './utils/checkcarAvarias';
 
 export default function FinalReportView({ report, onClose }) {
   if (!report) return null;
@@ -29,35 +30,20 @@ export default function FinalReportView({ report, onClose }) {
     }
   };
 
-  const avarias = parseJsonSeguro(report.avariasCarroJson || report.AvariasCarroJson || report.avariasCarro || report.AvariasCarro);
+  const avarias = normalizarAvarias(
+    report.avariasCarroJson || report.AvariasCarroJson || report.avariasCarro || report.AvariasCarro
+  );
   const checklistItens = parseJsonSeguro(report.checklistItensJson || report.ChecklistItensJson || report.checklistItens || report.ChecklistItens);
   const pneus = parseJsonSeguro(report.pneusJson || report.PneusJson || report.pneus || report.Pneus);
 
   // FILTRO ATUALIZADO: Remove os que estão com "S", vazios ou nulos. Mantém apenas N, I, A, M.
-  const itensModificados = Object.entries(checklistItens).filter(([_, status]) => {
+  const itensModificados = Object.entries(checklistItens).filter(([, status]) => {
     if (!status) return false;
     const statusClean = status.trim().toUpperCase();
     return statusClean !== "S" && statusClean !== "";
   });
 
-  const pecasMapeadas = [
-    { id: 'frente', top: '50%', left: '12%' },
-    { id: 'capo', top: '50%', left: '30%' },
-    { id: 'para_brisa', top: '50%', left: '41%' },
-    { id: 'teto', top: '50%', left: '51%' },
-    { id: 'vidro_traseiro', top: '50%', left: '61%' },
-    { id: 'traseira', top: '50%', left: '69%' },
-    { id: 'traseira_bumper', top: '50%', left: '79%' },
-    { id: 'lateral_esquerda_cima', top: '16%', left: '49%' },
-    { id: 'lateral_direita_baixo', top: '84%', left: '49%' },
-  ];
-
-  const obterNomeAvaria = (sigla) => {
-    const legenda = { A: 'Amassado', R: 'Riscado', X: 'Quebrado', F: 'Faltante', T: 'Trincado', M: 'Manchado' };
-    return legenda[sigla] || sigla;
-  };
-
-  const listaAvariasRegistradas = Object.entries(avarias).filter(([_, valor]) => valor);
+  const listaAvariasRegistradas = avarias;
 
   const handlePrint = () => {
     window.print();
@@ -126,17 +112,20 @@ export default function FinalReportView({ report, onClose }) {
           {/* COLUNA ESQUERDA: AVARIAS DO MAPA + PNEUS */}
           <div className="print-coluna-item" style={styles.colunaEsquerda}>
             <div style={styles.subSecaoTitulo}>MAPEAMENTO DE AVARIAS EXTERNAS</div>
-            <div style={styles.carWrapper}>
-              <img src="/contorno-carro.png" alt="Carro" style={styles.carImg} />
-              {pecasMapeadas.map(peca => {
-                const avariaDaPeca = avarias[peca.id];
-                if (!avariaDaPeca) return null;
-                return (
-                  <div key={peca.id} style={{ ...styles.pecaAvariaBadge, top: peca.top, left: peca.left }}>
-                    {avariaDaPeca}
-                  </div>
-                );
-              })}
+            <div style={styles.carWrapper} className="report-damage-canvas">
+              <img src="/carro.png" alt="Carro" style={styles.carImg} />
+              {avarias.map(avaria => (
+                <div
+                  key={avaria.id}
+                  style={{
+                    ...styles.pecaAvariaBadge,
+                    top: `${avaria.y}%`,
+                    left: `${avaria.x}%`
+                  }}
+                >
+                  {avaria.tipo}
+                </div>
+              ))}
             </div>
 
             <div style={styles.detalheAvariasBox}>
@@ -145,9 +134,10 @@ export default function FinalReportView({ report, onClose }) {
                 <p style={{ color: '#10b981', margin: '3px 0 0 0', fontSize: '11px' }}>Nenhuma avaria externa registrada.</p>
               ) : (
                 <ul style={{ margin: '3px 0 0 0', paddingLeft: '15px', fontSize: '11px' }}>
-                  {listaAvariasRegistradas.map(([pecaId, sigla]) => (
-                    <li key={pecaId}>
-                      <span style={{ textTransform: 'uppercase' }}>{pecaId.replace(/_/g, ' ')}</span>: <strong style={{ color: '#ef4444' }}>{obterNomeAvaria(sigla)} ({sigla})</strong>
+                  {listaAvariasRegistradas.map(avaria => (
+                    <li key={avaria.id}>
+                      <strong style={{ color: '#ef4444' }}>{nomeTipoAvaria(avaria.tipo)} ({avaria.tipo})</strong>
+                      {' '}— posição {avaria.x}% / {avaria.y}%
                     </li>
                   ))}
                 </ul>

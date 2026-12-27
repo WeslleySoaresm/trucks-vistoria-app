@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Loader2, Camera, MapPin, X } from 'lucide-react';
+import { Camera, MapPin, X } from 'lucide-react';
 import StoredPhoto from './components/StoredPhoto';
+import AsyncState from './components/AsyncState';
+import { SkeletonTable } from './components/Skeleton';
 
 // URL da sua API .NET
 const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
@@ -8,12 +10,14 @@ const API_URL = "https://trucks-vistoria-app-1.onrender.com/api";
 export default function HistoricoVistorias({ user }) {
   const [vistorias, setVistorias] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [erroCarregamento, setErroCarregamento] = useState('');
   const [fotosModal, setFotosModal] = useState(null);
   const userId = user?.id;
 
   const carregarHistorico = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
+    setErroCarregamento('');
     try {
       // 1. Busca o histórico geral direto da sua API .NET
       const response = await fetch(`${API_URL}/Vistoria`);
@@ -52,6 +56,7 @@ export default function HistoricoVistorias({ user }) {
       setVistorias(formatados);
     } catch (err) {
       console.error("Erro ao carregar histórico da API .NET:", err.message);
+      setErroCarregamento(err.message || 'Não foi possível carregar seu histórico.');
     } finally {
       setLoading(false);
     }
@@ -69,8 +74,21 @@ export default function HistoricoVistorias({ user }) {
   };
 
   if (loading) return (
-    <div style={{ display: 'flex', justifyContent: 'center', padding: '50px' }}>
-      <Loader2 className="animate-spin" color="#63b3ed" size={40} />
+    <div style={styles.container} aria-busy="true">
+      <h2 style={styles.title}>Meu Histórico</h2>
+      <SkeletonTable rows={5} columns={4} label="Carregando histórico" />
+    </div>
+  );
+
+  if (erroCarregamento) return (
+    <div style={styles.container}>
+      <h2 style={styles.title}>Meu Histórico</h2>
+      <AsyncState
+        type="error"
+        title="Não foi possível carregar o histórico"
+        message={erroCarregamento}
+        onRetry={carregarHistorico}
+      />
     </div>
   );
 
@@ -79,7 +97,10 @@ export default function HistoricoVistorias({ user }) {
       <h2 style={styles.title}>Meu Histórico</h2>
       
       {vistorias.length === 0 ? (
-        <p style={styles.empty}>Nenhuma vistoria encontrada.</p>
+        <AsyncState
+          title="Nenhuma vistoria encontrada"
+          message="As vistorias vinculadas ao seu usuário aparecerão aqui."
+        />
       ) : (
         <div style={styles.list}>
           {vistorias.map((reg) => (

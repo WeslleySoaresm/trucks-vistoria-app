@@ -43,7 +43,7 @@ export default function Login({ aoEsquecerSenha }) {
                 options: {
                     redirectTo: native
                         ? 'com.checkfrota.app://auth/callback'
-                        : `${window.location.origin}/`,
+                        : `${window.location.origin}/login`,
                     skipBrowserRedirect: native
                 }
             });

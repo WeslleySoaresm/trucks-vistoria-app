@@ -16,6 +16,8 @@ import {
 } from './utils/vistoriaDraft';
 import { usePhotoCapture } from './hooks/usePhotoCapture';
 import PhotoCapturePanel from './components/PhotoCapturePanel';
+import AsyncState from './components/AsyncState';
+import { SkeletonLines } from './components/Skeleton';
 import { progressoFotos } from './utils/fotosGuiadas';
 
 import { API_URL } from './utils/api';
@@ -41,6 +43,8 @@ export default function FormVistoria({ user }) {
 
   // ESTADOS DO DROPDOWN DINÂMICO
   const [clientesLista, setClientesLista] = useState([]); 
+  const [carregandoClientes, setCarregandoClientes] = useState(true);
+  const [erroClientes, setErroClientes] = useState('');
   const [termoBusca, setTermoBusca] = useState(''); 
   const [mostrarDropdown, setMostrarDropdown] = useState(false); 
   const [modoNovoCliente, setModoNovoCliente] = useState(false); 
@@ -188,25 +192,31 @@ export default function FormVistoria({ user }) {
   }, []);
 
   // CARREGAR CLIENTES DA NOVA TABELA FIXA
-  useEffect(() => {
-    async function carregarClientesExistentes() {
-      try {
-        const response = await fetch(`${API_URL}/Clientes`);
-        if (!response.ok) return;
-        
-        const data = await response.json();
-        
-        const clientesFiltrados = data
-          .map(c => (c.nome || c.Nome || "").toString().toUpperCase().trim())
-          .filter(nome => nome !== "" && nome !== "NÃO INFORMADO");
+  const carregarClientesExistentes = useCallback(async () => {
+    setCarregandoClientes(true);
+    setErroClientes('');
+    try {
+      const response = await fetch(`${API_URL}/Clientes`);
+      if (!response.ok) throw new Error('Não foi possível carregar a lista de clientes.');
 
-        setClientesLista(clientesFiltrados);
-      } catch (err) {
-        console.error("Erro ao carregar lista de clientes fixos:", err);
-      }
+      const data = await response.json();
+      const clientesFiltrados = data
+        .map(c => (c.nome || c.Nome || "").toString().toUpperCase().trim())
+        .filter(nome => nome !== "" && nome !== "NÃO INFORMADO");
+
+      setClientesLista(clientesFiltrados);
+    } catch (err) {
+      console.error("Erro ao carregar lista de clientes fixos:", err);
+      setErroClientes(err.message || 'Falha ao carregar clientes.');
+    } finally {
+      setCarregandoClientes(false);
     }
-    carregarClientesExistentes();
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(carregarClientesExistentes, 0);
+    return () => window.clearTimeout(timer);
+  }, [carregarClientesExistentes]);
 
   // LÓGICA DE ENGENHARIA DE DADOS: AGENTE DE SINCRONIZAÇÃO AUTOMÁTICA (OFFLINE -> ONLINE)
   useEffect(() => {
@@ -418,7 +428,7 @@ export default function FormVistoria({ user }) {
 
         await salvarVistoriaPendente(id, vistoriaOffline);
 
-        dispararNotificacao('sucesso', '⚠️ Modo Sem Sinal! Vistoria guardada localmente no celular.');
+        dispararNotificacao('sucesso', 'Modo Sem Sinal: vistoria guardada localmente no celular.');
 
         setPlaca(''); setCliente(''); setObservacao(''); setEquipe(''); setTipoServico(''); setStatus('inicial'); setTemAvarias('');
         await captura.limparFotos();
@@ -478,7 +488,7 @@ export default function FormVistoria({ user }) {
   };
 
   return (
-    <div translate="no" className="notranslate inspection-form inspection-page" style={styles.container}>
+    <div translate="no" className="notranslate inspection-form inspection-page operational-page" style={styles.container}>
       
       {/* TOAST DE NOTIFICAÇÃO CENTRALIZADO */}
       {notificacao.exibir && (
@@ -500,7 +510,7 @@ export default function FormVistoria({ user }) {
       <div style={styles.formHeader} className="inspection-hero">
         <div className="inspection-hero-copy">
           <span className="inspection-eyebrow">Nova operação</span>
-          <h2 style={styles.headerTitle}>Registrar vistoria</h2>
+          <h2 style={styles.headerTitle}>Nova vistoria</h2>
           <p>Preencha os dados, adicione evidências e finalize com segurança.</p>
           {placa && <span className="vehicle-plate-display">{placa}</span>}
           <span
@@ -579,14 +589,32 @@ export default function FormVistoria({ user }) {
                   <Plus size={16} /> ADICIONAR NOVO CLIENTE...
                 </button>
                 <div style={{ height: '1px', background: 'rgba(255,255,255,0.05)', margin: '4px 0' }} />
-                {clientesFiltrados.length > 0 ? (
+                {carregandoClientes ? (
+                  <div style={{ padding: '12px' }} role="status" aria-label="Carregando clientes">
+                    <SkeletonLines lines={4} />
+                  </div>
+                ) : erroClientes ? (
+                  <AsyncState
+                    compact
+                    type="error"
+                    title="Clientes indisponíveis"
+                    message={erroClientes}
+                    onRetry={carregarClientesExistentes}
+                  />
+                ) : clientesFiltrados.length > 0 ? (
                   clientesFiltrados.map((cli, idx) => (
                     <button type="button" key={idx} onClick={() => selecionarClienteExistente(cli)} style={styles.dropdownOption} className="inspection-client-option">
                       {cli}
                     </button>
                   ))
                 ) : (
-                  <div style={styles.dropdownNoResults}>NENHUM CLIENTE ENCONTRADO</div>
+                  <AsyncState
+                    compact
+                    title={clientesLista.length ? 'Nenhum cliente encontrado' : 'Nenhum cliente cadastrado'}
+                    message={clientesLista.length
+                      ? 'Tente outro termo ou adicione um novo cliente.'
+                      : 'Use a opção acima para cadastrar o primeiro cliente.'}
+                  />
                 )}
               </div>
             )}

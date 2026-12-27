@@ -57,36 +57,39 @@ export default function FormCadastroUsuario() {
   };
 
   return (
-    <div style={styles.card}>
-      <div style={styles.header}>
-        <UserPlus size={24} color="#3182ce" />
-        <h2 style={styles.titulo}>Painel do Desenvolvedor: Cadastrar Membro do Time</h2>
+    <section className="user-registration operational-page" style={styles.card}>
+      <div style={styles.header} className="user-registration-header operational-page-header">
+        <span className="operational-page-icon"><UserPlus size={24} /></span>
+        <div>
+          <span className="dashboard-eyebrow">Administração de acessos</span>
+          <h1 style={styles.titulo}>Cadastrar usuário</h1>
+        </div>
       </div>
-      <p style={styles.subtitulo}>Apenas você tem acesso a esta tela para criar usuários atrelados às empresas parceiras.</p>
+      <p style={styles.subtitulo}>Crie um usuário vinculado a uma empresa e defina o nível de acesso.</p>
 
       <form onSubmit={handleCadastro} style={styles.form}>
-        <div style={styles.inputGroup}>
+        <div style={styles.inputGroup} className="user-registration-field">
           <label style={styles.label}><User size={14} /> Nome Completo *</label>
           <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: João Silva" style={styles.input} required />
         </div>
 
-        <div style={styles.inputGroup}>
+        <div style={styles.inputGroup} className="user-registration-field">
           <label style={styles.label}><Mail size={14} /> E-mail de Acesso *</label>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="exemplo@empresa.com" style={styles.input} required />
         </div>
 
         {/* ALTERADO: Label, placeholder e variáveis alteradas para receber o texto comum da empresa */}
-        <div style={styles.inputGroup}>
+        <div style={styles.inputGroup} className="user-registration-field">
           <label style={styles.label}><Building size={14} /> Nome da Empresa *</label>
           <input type="text" value={empresaNome} onChange={(e) => setEmpresaNome(e.target.value)} placeholder="Ex: honorato ou janaina" style={styles.input} required />
         </div>
 
-        <div style={styles.inputGroup}>
+        <div style={styles.inputGroup} className="user-registration-field">
           <label style={styles.label}><ImageIcon size={14} /> URL da Foto de Perfil (Opcional)</label>
           <input type="url" value={fotoUrl} onChange={(e) => setFotoUrl(e.target.value)} placeholder="https://linkdafoto.com/imagem.png" style={styles.input} />
         </div>
 
-        <div style={styles.inputGroup}>
+        <div style={styles.inputGroup} className="user-registration-field">
           <label style={styles.label}><Shield size={14} /> Nível de Acesso *</label>
           <select value={tipoUsuario} onChange={(e) => setTipoUsuario(e.target.value)} style={styles.select}>
             <option value="funcionario">Funcionário / Inspecionador</option>
@@ -95,11 +98,11 @@ export default function FormCadastroUsuario() {
           </select>
         </div>
 
-        <button type="submit" disabled={enviando} style={styles.btn}>
-          {enviando ? "CADASTRANDO..." : "SALVAR USUÁRIO NO BANCO"}
+        <button type="submit" disabled={enviando} style={styles.btn} className="user-registration-submit">
+          {enviando ? "Cadastrando..." : "Salvar usuário"}
         </button>
       </form>
-    </div>
+    </section>
   );
 }
 

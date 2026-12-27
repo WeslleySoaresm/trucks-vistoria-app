@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileDown, CheckCircle2, XCircle, AlertTriangle, Car, ClipboardList } from 'lucide-react';
+import { FileDown, CheckCircle2, XCircle, AlertTriangle, Car, ClipboardList, Camera, MapPin, Trash2, X } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import StoredPhoto from './components/StoredPhoto';
+import AsyncState from './components/AsyncState';
+import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { baixarFotoArmazenada } from './utils/storagePhotos';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, 
@@ -11,10 +13,19 @@ import ChecklistKpis from './ChecklistKpis';
 
 const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
 
+const rotuloStatus = status => {
+  const valor = String(status || '').toLowerCase();
+  if (valor.includes('proc')) return 'Em processo';
+  if (valor.includes('concl')) return 'Concluída';
+  if (valor.includes('inic')) return 'Inicial';
+  return String(status || 'Inicial').replaceAll('_', ' ');
+};
+
 export default function Dashboard() {
   const [analiseAtiva, setAnaliseAtiva] = useState('vistorias');
   const [registrosRaw, setRegistrosRaw] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [erroCarregamento, setErroCarregamento] = useState('');
   const [equipeFiltrada, setEquipeFiltrada] = useState('TODAS');
   const [fotosModal, setFotosModal] = useState(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -40,6 +51,7 @@ export default function Dashboard() {
   const buscarDados = useCallback(async () => {
     try {
       setLoading(true);
+      setErroCarregamento('');
       const response = await fetch(`${API_URL}/Vistoria`);
       if (!response.ok) throw new Error("Erro ao buscar dados da API");
       
@@ -72,6 +84,7 @@ export default function Dashboard() {
       setRegistrosRaw(dataFormatada);
     } catch (error) {
       console.error("Erro na integração:", error.message);
+      setErroCarregamento(error.message || 'Não foi possível carregar os registros.');
       dispararNotificacao('erro', 'Falha ao carregar registros do servidor.');
     } finally {
       setLoading(false);
@@ -227,10 +240,8 @@ export default function Dashboard() {
     return { bg: '#edf2f7', color: '#4a5568' };
   };
 
-  if (loading && analiseAtiva === 'vistorias') return <div style={styles.loading}>Carregando estatísticas...</div>;
-
   return (
-    <div style={styles.pageWrapper}>
+    <div style={styles.pageWrapper} className="data-management operational-page">
       <div className="dashboard-analysis-tabs" role="tablist" aria-label="Tipo de análise gerencial">
         <button
           type="button"
@@ -254,6 +265,20 @@ export default function Dashboard() {
 
       {analiseAtiva === 'checklist' ? (
         <ChecklistKpis />
+      ) : loading ? (
+        <div aria-busy="true">
+          <SkeletonCards count={4} />
+          <div style={{ marginTop: 24 }}>
+            <SkeletonTable rows={6} columns={5} label="Carregando gestão de dados" />
+          </div>
+        </div>
+      ) : erroCarregamento ? (
+        <AsyncState
+          type="error"
+          title="Não foi possível carregar a gestão de dados"
+          message={erroCarregamento}
+          onRetry={buscarDados}
+        />
       ) : (
         <>
       
@@ -276,8 +301,8 @@ export default function Dashboard() {
 
       {/* MODAL DE CONFIRMAÇÃO CENTRALIZADO NO CENTRO DA TELA */}
       {confirmacaoModal.exibir && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.confirmBox}>
+        <div style={styles.modalOverlay} className="data-modal-overlay">
+          <div style={styles.confirmBox} className="operational-card data-confirm-dialog">
             <AlertTriangle size={48} color="#f6ad55" style={{ marginBottom: '15px' }} />
             <h3 style={{ color: '#fff', margin: '0 0 10px 0', fontSize: '18px', fontWeight: '800' }}>Confirmar Operação</h3>
             <p style={{ color: '#cbd5e0', fontSize: '14px', margin: '0 0 24px 0', lineHeight: '1.5' }}>
@@ -303,16 +328,16 @@ export default function Dashboard() {
 
       {/* MODAL DE FOTOS */}
       {fotosModal && (
-        <div style={styles.modalOverlay} onClick={() => setFotosModal(null)}>
-          <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
+        <div style={styles.modalOverlay} className="data-modal-overlay" onClick={() => setFotosModal(null)}>
+          <div style={styles.modalContent} className="operational-card data-photo-dialog" onClick={e => e.stopPropagation()}>
             <div style={styles.modalHeader}>
               <div style={{flex: 1}}>
                 <h3 style={{margin: 0, color: '#fff', fontSize: isMobile ? '16px' : '20px'}}>Fotos: {fotosModal.placa}</h3>
-                <button onClick={() => baixarTodasAsFotos(fotosModal.fotos, fotosModal.placa)} style={styles.btnBaixarTudo}>
-                  📥 Baixar Tudo ({fotosModal.fotos.length})
+                <button type="button" onClick={() => baixarTodasAsFotos(fotosModal.fotos, fotosModal.placa)} style={styles.btnBaixarTudo}>
+                    <FileDown size={16} /> Baixar Tudo ({fotosModal.fotos.length})
                 </button>
               </div>
-              <button onClick={() => setFotosModal(null)} style={styles.btnCloseTop}>×</button>
+                <button type="button" onClick={() => setFotosModal(null)} style={styles.btnCloseTop} className="operational-icon-button" aria-label="Fechar galeria de fotos"><X size={18} /></button>
             </div>
             <div style={styles.galeria}>
               {fotosModal.fotos.map((foto) => (
@@ -327,7 +352,7 @@ export default function Dashboard() {
       )}
 
       {/* CARDS RESUMO */}
-      <div style={styles.rowCards}>
+      <div style={styles.rowCards} className="data-management-summary">
         <div onClick={() => setEquipeFiltrada('TODAS')} style={{...styles.cardResumo, borderLeftColor: '#666', opacity: equipeFiltrada === 'TODAS' ? 1 : 0.6, cursor: 'pointer'}}>
           <small style={styles.cardLabel}>Geral</small>
           <div style={styles.cardNum}>{listaVistorias.length}</div>
@@ -342,10 +367,10 @@ export default function Dashboard() {
 
       {/* GRÁFICOS */}
       <div style={{...styles.gridGraficos, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr'}}>
-        <div style={{...styles.chartBoxFull, gridColumn: isMobile ? 'auto' : 'span 2'}}>
+        <div style={{...styles.chartBoxFull, gridColumn: isMobile ? 'auto' : 'span 2'}} className="operational-card data-management-chart">
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px'}}>
             <h3 style={{...styles.chartTitle, margin: 0}}>Produtividade por Equipe</h3>
-            <button onClick={exportarExcel} style={styles.btnExcel}>
+            <button type="button" onClick={exportarExcel} style={styles.btnExcel} className="data-export-button">
               <FileDown size={16} /> EXCEL
             </button>
           </div>
@@ -366,7 +391,7 @@ export default function Dashboard() {
       {equipeFiltrada !== 'TODAS' && (
         <div style={styles.panelAcoes}>
           <div style={styles.panelAcoesInfo}>
-            <span style={styles.panelAcoesIcon}>⚠️</span>
+            <AlertTriangle size={20} style={styles.panelAcoesIcon} />
             <span style={styles.panelAcoesText}>EQUIPE: <strong>{equipeFiltrada}</strong></span>
           </div>
           <button onClick={solicitarExcluirTudoEquipe} style={styles.btnExcluirMassa}>Limpar Tudo desta Equipe</button>
@@ -374,28 +399,34 @@ export default function Dashboard() {
       )}
 
       {/* LISTAGEM DE REGISTROS */}
-      <div style={styles.tableWrapper}>
+      <div style={styles.tableWrapper} className="operational-card data-management-table">
         {isMobile ? (
           <div style={styles.mobileList}>
-            {dadosExibidos.map((reg, idx) => (
+            {dadosExibidos.length ? dadosExibidos.map((reg, idx) => (
               <div key={idx} style={styles.mobileCard}>
                 <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '10px'}}>
                   <strong style={{fontSize: '18px', color: '#fff'}}>{reg.placa}</strong>
                   <span style={styles.badge}>{reg.equipe}</span>
                 </div>
                 <div style={{fontSize: '13px', color: '#cbd5e0', marginBottom: '10px'}}>
-                  <div style={{color: '#63b3ed', fontWeight: 'bold', marginBottom: '6px'}}>👤 CLIENTE: {reg.cliente_nome}</div>
-                  <div>📅 {reg.data_formatada}</div>
-                  <div>🛠️ {reg.tipo_servico || 'No Local'}</div>
-                  <div style={{marginTop: '5px', fontStyle: 'italic'}}>📝 {reg.observacao}</div>
+                  <div style={{color: '#63b3ed', fontWeight: 'bold', marginBottom: '6px'}}>Cliente: {reg.cliente_nome}</div>
+                  <div>Data: {reg.data_formatada}</div>
+                  <div>Serviço: {reg.tipo_servico || 'No Local'}</div>
+                  {reg.observacao && <div style={{marginTop: '5px', fontStyle: 'italic'}}>Observação: {reg.observacao}</div>}
                 </div>
                 <div style={{display: 'flex', gap: '10px'}}>
-                  <button onClick={() => setFotosModal({fotos: reg.todas_fotos, placa: reg.placa})} style={styles.btnActionMobile}>📷 {reg.qtd_fotos}</button>
-                  <button onClick={() => abrirMapa(reg.localizacao_texto)} style={styles.btnActionMobile}>📍 Mapa</button>
-                  <button onClick={() => solicitarRemoverVistoria(reg.id)} style={{...styles.btnActionMobile, color: '#fc8181'}}>🗑️</button>
+                  <button type="button" onClick={() => setFotosModal({fotos: reg.todas_fotos, placa: reg.placa})} style={styles.btnActionMobile} className="operational-icon-button" aria-label={`Ver fotos da vistoria ${reg.placa}`}><Camera size={18} /> <span>{reg.qtd_fotos}</span></button>
+                  <button type="button" onClick={() => abrirMapa(reg.localizacao_texto)} style={styles.btnActionMobile} className="operational-icon-button" aria-label={`Abrir localização da vistoria ${reg.placa}`}><MapPin size={18} /></button>
+                  <button type="button" onClick={() => solicitarRemoverVistoria(reg.id)} style={{...styles.btnActionMobile, color: '#fc8181'}} className="operational-icon-button operational-icon-button--danger" aria-label={`Excluir vistoria ${reg.placa}`}><Trash2 size={18} /></button>
                 </div>
               </div>
-            ))}
+            )) : (
+              <AsyncState
+                compact
+                title={equipeFiltrada === 'TODAS' ? 'Nenhuma vistoria registrada' : 'Nenhum registro nesta equipe'}
+                message="Novas vistorias aparecerão automaticamente após serem sincronizadas."
+              />
+            )}
           </div>
         ) : (
           <table style={styles.table}>
@@ -412,7 +443,7 @@ export default function Dashboard() {
               </tr>
             </thead>
             <tbody>
-              {dadosExibidos.map((reg, idx) => {
+              {dadosExibidos.length ? dadosExibidos.map((reg, idx) => {
                 const statusStyle = getStatusStyle(reg.status);
                 return (
                   <tr key={idx} style={styles.row}>
@@ -423,7 +454,7 @@ export default function Dashboard() {
                     <td style={styles.td}>{reg.tipo_servico || 'No Local'}</td>
                     <td style={styles.td}>
                       <span style={{...styles.statusBadge, backgroundColor: statusStyle.bg, color: statusStyle.color}}>
-                        {reg.status || 'Concluída'}
+                        {rotuloStatus(reg.status || 'concluida')}
                       </span>
                     </td>
                     <td style={{...styles.td, maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
@@ -431,14 +462,24 @@ export default function Dashboard() {
                     </td>
                     <td style={styles.td}>
                       <div style={{display: 'flex', gap: '8px'}}>
-                        <button onClick={() => setFotosModal({fotos: reg.todas_fotos, placa: reg.placa})} title="Ver Fotos" style={styles.btnIcon}>📷</button>
-                        <button onClick={() => abrirMapa(reg.localizacao_texto)} title="Abrir Mapa" style={styles.btnIcon}>📍</button>
-                        <button onClick={() => solicitarRemoverVistoria(reg.id)} title="Excluir" style={styles.btnIconDel}>🗑️</button>
+                        <button type="button" onClick={() => setFotosModal({fotos: reg.todas_fotos, placa: reg.placa})} title="Ver fotos" style={styles.btnIcon} className="operational-icon-button" aria-label={`Ver fotos da vistoria ${reg.placa}`}><Camera size={18} /></button>
+                        <button type="button" onClick={() => abrirMapa(reg.localizacao_texto)} title="Abrir mapa" style={styles.btnIcon} className="operational-icon-button" aria-label={`Abrir localização da vistoria ${reg.placa}`}><MapPin size={18} /></button>
+                        <button type="button" onClick={() => solicitarRemoverVistoria(reg.id)} title="Excluir" style={styles.btnIconDel} className="operational-icon-button operational-icon-button--danger" aria-label={`Excluir vistoria ${reg.placa}`}><Trash2 size={18} /></button>
                       </div>
                     </td>
                   </tr>
                 );
-              })}
+              }) : (
+                <tr>
+                  <td colSpan="8">
+                    <AsyncState
+                      compact
+                      title={equipeFiltrada === 'TODAS' ? 'Nenhuma vistoria registrada' : 'Nenhum registro nesta equipe'}
+                      message="Novas vistorias aparecerão automaticamente após serem sincronizadas."
+                    />
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         )}

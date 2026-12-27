@@ -1,0 +1,397 @@
+.checkcar-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  color: var(--text) !important;
+  font-family: var(--sans) !important;
+  text-align: left;
+}
+
+.checkcar-page-header {
+  margin-bottom: 28px;
+}
+
+.checkcar-page-header h2 {
+  color: var(--text) !important;
+  font-family: var(--heading);
+  font-size: clamp(30px, 3vw, 44px) !important;
+  letter-spacing: -0.04em;
+}
+
+.checkcar-page-header span {
+  color: var(--muted) !important;
+  font-size: 14px !important;
+}
+
+.checkcar-page-header button {
+  min-height: 48px;
+  border-radius: 14px !important;
+  background: var(--accent) !important;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.checkcar-card {
+  margin-bottom: 24px !important;
+  padding: 26px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--card-radius) !important;
+  background: var(--surface) !important;
+  box-shadow: var(--card-shadow) !important;
+}
+
+.checkcar-card [style*='font-size: 14px'][style*='font-weight: 700'] {
+  color: var(--text) !important;
+}
+
+.checkcar-section-title {
+  color: var(--text) !important;
+  font-size: 16px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+.checkcar-input-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+
+.checkcar-page input,
+.checkcar-page textarea {
+  min-height: 52px;
+  border: 1px solid var(--border) !important;
+  border-radius: 12px !important;
+  background: var(--input-bg) !important;
+  color: var(--text) !important;
+}
+
+.checkcar-page input::placeholder,
+.checkcar-page textarea::placeholder {
+  color: var(--muted);
+}
+
+.checkcar-split-layout {
+  display: flex !important;
+  flex-direction: column;
+  gap: 0 !important;
+}
+
+.checkcar-column {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.checkcar-fuel-card button {
+  min-height: 48px;
+  border-radius: 12px !important;
+  border-color: var(--border) !important;
+  background: var(--input-bg) !important;
+  color: var(--text-soft) !important;
+  box-shadow: none !important;
+}
+
+.checkcar-fuel-card button[style*='rgb(59, 130, 246)'] {
+  border-color: var(--accent) !important;
+  background: var(--accent) !important;
+  color: #fff !important;
+}
+
+.checkcar-damage-card {
+  position: relative;
+}
+
+.checkcar-damage-card > div:first-child {
+  color: var(--text) !important;
+  font-size: 16px !important;
+}
+
+.checkcar-damage-card > p {
+  color: var(--muted) !important;
+  font-size: 14px !important;
+}
+
+.checkcar-damage-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.checkcar-damage-types button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--input-bg);
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.checkcar-damage-types button.is-active {
+  border-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.checkcar-damage-canvas {
+  position: relative;
+  width: min(100%, 760px);
+  display: block;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--input-bg);
+  cursor: crosshair;
+}
+
+.checkcar-damage-canvas img {
+  width: 100% !important;
+  max-width: none !important;
+  display: block;
+  margin: 0 auto;
+  opacity: 1 !important;
+  pointer-events: none;
+}
+
+.checkcar-damage-marker {
+  position: absolute;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 5px 14px rgba(198, 40, 40, 0.32);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.checkcar-damage-actions {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.checkcar-damage-actions button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.checkcar-damage-actions button:disabled {
+  color: var(--muted);
+  background: var(--surface-soft);
+  cursor: not-allowed;
+}
+
+.checkcar-damage-actions span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.checkcar-damage-legend {
+  border: 0 !important;
+  background: var(--surface-soft) !important;
+  color: var(--text-soft) !important;
+  font-size: 12px !important;
+}
+
+.checkcar-tires-card table {
+  margin-top: 0 !important;
+}
+
+.checkcar-tires-card th,
+.checkcar-tires-card td {
+  padding: 12px 10px !important;
+  border-color: var(--border) !important;
+  color: var(--text-soft) !important;
+  font-size: 13px !important;
+}
+
+.checkcar-tires-card th {
+  color: var(--muted) !important;
+  background: var(--surface-soft);
+}
+
+.checkcar-checklist {
+  min-width: 0;
+  padding: 26px !important;
+  overflow: hidden;
+}
+
+.checkcar-checklist > div:nth-child(2) {
+  max-height: 620px !important;
+  padding-right: 8px !important;
+}
+
+.checkcar-checklist [style*='border-bottom: 1px solid rgba(255, 255, 255, 0.03)'] {
+  min-height: 52px;
+  padding: 8px 0 !important;
+  border-bottom-color: var(--border) !important;
+}
+
+.checkcar-checklist [style*='font-size: 12px'][style*='color: rgb(226, 232, 240)'] {
+  color: var(--text-soft) !important;
+  font-size: 13px !important;
+}
+
+.checkcar-checklist button {
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px;
+  border-radius: 9px !important;
+  border-color: var(--border) !important;
+  background: var(--input-bg) !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+}
+
+.checkcar-checklist button[aria-pressed='true'] {
+  border-color: var(--accent) !important;
+  background: var(--accent) !important;
+  color: #fff !important;
+}
+
+.checkcar-checklist [style*='margin-top: 15px'] {
+  color: var(--muted) !important;
+  font-size: 12px !important;
+}
+
+.checkcar-observations textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.checkcar-submit-button {
+  min-height: 58px;
+  margin-bottom: 24px !important;
+  border-radius: 14px !important;
+  background: var(--accent) !important;
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 24%, transparent) !important;
+}
+
+.report-damage-canvas {
+  width: 85% !important;
+  max-width: 280px;
+  margin-inline: auto;
+  padding: 0 !important;
+}
+
+.report-damage-canvas img {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.checkcar-page [style*='background: var(--surface)'][style*='border: 1px solid #475569'] {
+  border-color: var(--border) !important;
+  border-radius: var(--card-radius) !important;
+  box-shadow: var(--card-shadow);
+}
+
+@media (max-width: 767px) {
+  .checkcar-header-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .checkcar-header-row > button {
+    width: 100%;
+  }
+
+  .checkcar-card {
+    padding: 20px 16px !important;
+    border-radius: 16px !important;
+  }
+
+  .checkcar-input-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .checkcar-damage-canvas {
+    width: 100%;
+  }
+
+  .checkcar-damage-marker {
+    width: 24px;
+    height: 24px;
+    font-size: 10px;
+  }
+
+  .checkcar-damage-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .checkcar-damage-actions button {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .checkcar-tires-table {
+    display: block;
+  }
+
+  .checkcar-tires-table tbody,
+  .checkcar-tires-table tr,
+  .checkcar-tires-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .checkcar-tires-table thead {
+    display: none;
+  }
+
+  .checkcar-tires-table tr {
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .checkcar-tires-table td:first-child {
+    padding-bottom: 6px !important;
+    font-weight: 800;
+  }
+
+  .checkcar-checklist > div:nth-child(2) {
+    max-height: none !important;
+  }
+
+  .checkcar-checklist [style*='display: flex'][style*='justify-content: space-between'] {
+    align-items: flex-start !important;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .checkcar-checklist [style*='display: flex'][style*='gap: 3px'] {
+    width: 100%;
+  }
+
+  .checkcar-checklist button {
+    flex: 1;
+  }
+}

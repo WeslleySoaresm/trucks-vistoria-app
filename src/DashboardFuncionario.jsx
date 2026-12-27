@@ -2,6 +2,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Trash2, Loader2, Camera, MapPin, X, FileDown, CheckCircle2, XCircle, ChevronDown } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import StoredPhoto from './components/StoredPhoto';
+import AsyncState from './components/AsyncState';
+import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { baixarFotoArmazenada } from './utils/storagePhotos';
 
 const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
@@ -10,6 +12,7 @@ export default function DashboardFuncionario({ user }) {
   const [stats, setStats] = useState({ total_vistorias: 0, porcentagem_meta: 0 });
   const [vistorias, setVistorias] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [erroCarregamento, setErroCarregamento] = useState('');
   const [loadingMais, setLoadingMais] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [fotosModal, setFotosModal] = useState(null);
@@ -40,6 +43,7 @@ export default function DashboardFuncionario({ user }) {
         setLoading(true);
       }
     }
+    if (!silencioso) setErroCarregamento('');
 
     try {
       const urlComFiltros = `${API_URL}/Vistoria?usuarioId=${user.id}&pagina=${paginaAlvo}&limite=${ITENS_POR_PAGINA}`;
@@ -102,6 +106,7 @@ export default function DashboardFuncionario({ user }) {
     } catch (err) {
       console.error("Erro na carga de dados:", err.message);
       if (!silencioso) {
+        setErroCarregamento(err.message || 'Não foi possível carregar suas vistorias.');
         dispararNotificacao('erro', 'Falha ao sincronizar dados com o servidor.');
       }
     } finally {
@@ -236,28 +241,32 @@ export default function DashboardFuncionario({ user }) {
       )}
 
       {/* CARD DE META */}
-      <div style={styles.cardMeta}>
-        <div style={styles.statsNum}>
-          <span style={{ ...styles.bigNum, color: stats.porcentagem_meta >= 80 ? '#48bb78' : '#ed8936' }}>
-            {stats.total_vistorias}
-          </span>
-          <span style={styles.subNum}> / {META_MENSAL} vistorias</span>
-        </div>
-        <div style={styles.progressContainer}>
-          <div style={{ 
-            ...styles.progressBar, 
-            width: `${Math.min(stats.porcentagem_meta, 100)}%`, 
-            background: stats.porcentagem_meta >= 80 ? '#48bb78' : '#ed8936' 
-          }}>
-             <span style={styles.progressText}>{Math.round(stats.porcentagem_meta)}%</span>
+      {loading && pagina === 1 ? (
+        <SkeletonCards count={1} columns={1} />
+      ) : (
+        <div style={styles.cardMeta}>
+          <div style={styles.statsNum}>
+            <span style={{ ...styles.bigNum, color: stats.porcentagem_meta >= 80 ? '#48bb78' : '#ed8936' }}>
+              {stats.total_vistorias}
+            </span>
+            <span style={styles.subNum}> / {META_MENSAL} vistorias</span>
           </div>
+          <div style={styles.progressContainer}>
+            <div style={{
+              ...styles.progressBar,
+              width: `${Math.min(stats.porcentagem_meta, 100)}%`,
+              background: stats.porcentagem_meta >= 80 ? '#48bb78' : '#ed8936'
+            }}>
+               <span style={styles.progressText}>{Math.round(stats.porcentagem_meta)}%</span>
+            </div>
+          </div>
+          <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px', margin: 0 }}>
+            {stats.total_vistorias >= META_MENSAL
+              ? "Objetivo alcançado!"
+              : `Faltam ${META_MENSAL - stats.total_vistorias} para o objetivo.`}
+          </p>
         </div>
-        <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px', margin: 0 }}>
-          {stats.total_vistorias >= META_MENSAL 
-            ? "Objetivo alcançado!" 
-            : `Faltam ${META_MENSAL - stats.total_vistorias} para o objetivo.`}
-        </p>
-      </div>
+      )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
         <h3 style={{ color: '#fff', margin: 0, fontSize: '18px' }}>Meu Histórico</h3>
@@ -267,7 +276,14 @@ export default function DashboardFuncionario({ user }) {
       </div>
 
       {loading && pagina === 1 ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}><Loader2 style={{ animation: 'spin 1s linear infinite' }} color="#63b3ed" /></div>
+        <SkeletonTable rows={6} columns={4} label="Carregando minhas vistorias" />
+      ) : erroCarregamento ? (
+        <AsyncState
+          type="error"
+          title="Não foi possível carregar o histórico"
+          message={erroCarregamento}
+          onRetry={() => carregarDados(1, false, false)}
+        />
       ) : (
         <>
           <div style={styles.tableWrapper}>
@@ -296,7 +312,13 @@ export default function DashboardFuncionario({ user }) {
                       </button>
                     </div>
                   </div>
-                )) : <div style={{ color: '#94a3b8', textAlign: 'center', padding: '20px' }}>Nenhuma vistoria vinculada ao seu usuário.</div>}
+                )) : (
+                  <AsyncState
+                    compact
+                    title="Nenhuma vistoria encontrada"
+                    message="As vistorias vinculadas ao seu usuário aparecerão aqui."
+                  />
+                )}
               </div>
             ) : (
               <table style={styles.table}>
@@ -324,7 +346,13 @@ export default function DashboardFuncionario({ user }) {
                     </tr>
                   )) : (
                     <tr>
-                      <td colSpan="4" style={{...styles.td, textAlign: 'center', color: '#94a3b8'}}>Nenhuma vistoria vinculada a este usuário.</td>
+                      <td colSpan="4">
+                        <AsyncState
+                          compact
+                          title="Nenhuma vistoria encontrada"
+                          message="As vistorias vinculadas ao seu usuário aparecerão aqui."
+                        />
+                      </td>
                     </tr>
                   )}
                 </tbody>

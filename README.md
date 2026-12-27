@@ -93,8 +93,9 @@ validar a sessão enviada pelo frontend antes de alterar permissões de perfil.
 
 Nos ajustes de URL do projeto Supabase, adicione os callbacks usados pelo aplicativo:
 
-- `http://localhost:5173/`
-- URL pública do frontend
+- `http://localhost:5173/login`
+- URL pública do frontend terminando em `/login`
+- URL pública do frontend terminando em `/atualizar-senha`
 - `com.checkfrota.app://auth/callback`
 - `com.checkfrota.app://atualizar-senha`
 
@@ -111,6 +112,16 @@ npm run dev
 ```
 
 O Vite inicia o frontend em `http://localhost:5173/`.
+
+## Rotas do frontend
+
+- `/`: página inicial pública do CheckFrota;
+- `/login`: autenticação e acesso ao sistema;
+- `/demo`: demonstração local com dados fictícios, sem chamadas ao banco;
+- `/atualizar-senha`: rota de compatibilidade do fluxo de recuperação do Supabase.
+
+Em hospedagens SPA, direcione rotas não encontradas para `index.html`. O arquivo
+`vercel.json` já contém essa configuração para a Vercel.
 
 > As chamadas de dados da aplicação apontam atualmente para a API publicada em
 > `https://trucks-vistoria-app-1.onrender.com/api`. Para usar outra API, atualize as
