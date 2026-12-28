@@ -526,22 +526,19 @@
     grid-template-columns: 1fr;
   }
 
+}
+
+@media (max-width: 767px) {
   .inspection-submit {
     position: fixed;
     right: 0;
-    bottom: 0;
+    bottom: calc(92px + env(safe-area-inset-bottom));
     left: 0;
     margin: 0;
     padding: 10px 12px max(10px, env(safe-area-inset-bottom)) !important;
   }
-}
-
-@media (max-width: 600px) {
-  .inspection-submit {
-    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 74px);
-  }
 
   body:has(.inspection-form) .theme-toggle {
-    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 160px);
+    bottom: calc(200px + env(safe-area-inset-bottom));
   }
 }

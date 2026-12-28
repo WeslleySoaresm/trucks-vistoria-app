@@ -332,6 +332,41 @@ namespace TrucksVistoria.Infrastructure.Migrations
                     b.ToTable("RolePermissions", "MobileTrucks");
                 });
 
+            modelBuilder.Entity("TrucksVistoria.Domain.Entities.UserPermission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EmpresaNome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Permission")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("EmpresaNome", "UsuarioId", "Permission")
+                        .IsUnique();
+
+                    b.ToTable("UserPermissions", "MobileTrucks");
+                });
+
             modelBuilder.Entity("TrucksVistoria.Domain.Entities.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -488,6 +523,17 @@ namespace TrucksVistoria.Infrastructure.Migrations
                         .HasForeignKey("VistoriaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TrucksVistoria.Domain.Entities.UserPermission", b =>
+                {
+                    b.HasOne("TrucksVistoria.Domain.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("TrucksVistoria.Domain.Entities.Vistoria", b =>

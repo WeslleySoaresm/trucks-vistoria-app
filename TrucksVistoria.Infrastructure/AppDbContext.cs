@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<Evidencia> Evidencias { get; set; }
     public DbSet<Usuario> Usuarios { get; set; }
     public DbSet<RolePermission> RolePermissions { get; set; }
+    public DbSet<UserPermission> UserPermissions { get; set; }
     public DbSet<ChecklistEntrada> ChecklistsEntrada { get; set; }
     public DbSet<ChatSala> ChatSalas { get; set; }
     public DbSet<ChatParticipante> ChatParticipantes { get; set; }
@@ -30,6 +31,16 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<RolePermission>()
             .HasIndex(permission => new { permission.EmpresaNome, permission.Role, permission.Permission })
             .IsUnique();
+
+        modelBuilder.Entity<UserPermission>()
+            .HasIndex(permission => new { permission.EmpresaNome, permission.UsuarioId, permission.Permission })
+            .IsUnique();
+
+        modelBuilder.Entity<UserPermission>()
+            .HasOne(permission => permission.Usuario)
+            .WithMany()
+            .HasForeignKey(permission => permission.UsuarioId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<DashboardVistoria>()
                 .ToView("dashboard_vistorias", "MobileTrucks") // Diz que é uma VIEW
