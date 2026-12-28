@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from './supabaseClient';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -47,6 +47,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [abaAtiva, setAbaAtiva] = useState(abaSalva);
+  const navRef = useRef(null);
   const [telaRecuperacao, setTelaRecuperacao] = useState(false); 
   
   // 💾 ESTADO PARA O PERFIL OFICIAL DO POSTGRESQL (Evita injeções e gambiarras)
@@ -246,6 +247,26 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [abaAtiva, carregandoPermissoes, permissoes]);
 
+  useEffect(() => {
+    const mostrarAbaAtiva = () => {
+      const nav = navRef.current;
+      const ativa = nav?.querySelector('.is-active');
+      if (!nav || !ativa || !window.matchMedia('(max-width: 767px)').matches) return;
+
+      const navRect = nav.getBoundingClientRect();
+      const itemRect = ativa.getBoundingClientRect();
+      if (itemRect.left < navRect.left) {
+        nav.scrollLeft += itemRect.left - navRect.left - 4;
+      } else if (itemRect.right > navRect.right) {
+        nav.scrollLeft += itemRect.right - navRect.right + 4;
+      }
+    };
+
+    mostrarAbaAtiva();
+    window.addEventListener('resize', mostrarAbaAtiva);
+    return () => window.removeEventListener('resize', mostrarAbaAtiva);
+  }, [abaAtiva, session, loading, carregandoPerfil, carregandoPermissoes]);
+
   const handleAtualizarSenha = async (e) => {
     e.preventDefault();
     if (novaSenha.length < 6) {
@@ -331,10 +352,11 @@ export default function App() {
         </button>
       </header>
 
-        <nav className="app-nav">
+        <nav ref={navRef} className="app-nav" aria-label="Navegação principal">
         {podeAcessar('nova') && <button
           onClick={() => setAbaAtiva('nova')} 
           className={abaAtiva === 'nova' ? 'app-nav-item is-active' : 'app-nav-item'}
+          aria-current={abaAtiva === 'nova' ? 'page' : undefined}
           type="button"
         >
           <ClipboardList size={18} />
@@ -346,6 +368,7 @@ export default function App() {
             {podeAcessar('admin') && <button
               onClick={() => setAbaAtiva('admin')} 
               className={abaAtiva === 'admin' ? 'app-nav-item is-active' : 'app-nav-item'}
+              aria-current={abaAtiva === 'admin' ? 'page' : undefined}
               type="button"
             >
               <LayoutDashboard size={18} />
@@ -355,6 +378,7 @@ export default function App() {
             {podeAcessar('dados') && <button
               onClick={() => setAbaAtiva('dados')} 
               className={abaAtiva === 'dados' ? 'app-nav-item is-active' : 'app-nav-item'}
+              aria-current={abaAtiva === 'dados' ? 'page' : undefined}
               type="button"
             >
               <Database size={18} />
@@ -368,6 +392,7 @@ export default function App() {
             {podeAcessar('meta') && <button
               onClick={() => setAbaAtiva('meta')} 
               className={abaAtiva === 'meta' ? 'app-nav-item is-active' : 'app-nav-item'}
+              aria-current={abaAtiva === 'meta' ? 'page' : undefined}
               type="button"
             >
               <Trophy size={18} />
@@ -376,6 +401,7 @@ export default function App() {
             {podeAcessar('historico') && <button
               onClick={() => setAbaAtiva('historico')} 
               className={abaAtiva === 'historico' ? 'app-nav-item is-active' : 'app-nav-item'}
+              aria-current={abaAtiva === 'historico' ? 'page' : undefined}
               type="button"
             >
               <History size={18} />
@@ -384,7 +410,7 @@ export default function App() {
           </>
         )}
         
-        {podeAcessar('checkcar') && <button type="button" className={abaAtiva === 'checkcar' ? 'app-nav-item is-active' : 'app-nav-item'} onClick={() => setAbaAtiva('checkcar')}>
+        {podeAcessar('checkcar') && <button type="button" className={abaAtiva === 'checkcar' ? 'app-nav-item is-active' : 'app-nav-item'} aria-current={abaAtiva === 'checkcar' ? 'page' : undefined} onClick={() => setAbaAtiva('checkcar')}>
           <Car size={18} /> CheckCar
         </button>}
 
@@ -395,11 +421,12 @@ export default function App() {
         >
           <MessageSquare size={18} />
           Chat Interno
-        </button>}
+        </button> */}
 
         {isPlatformAdmin && <button
           onClick={() => setAbaAtiva('permissoes')}
           className={abaAtiva === 'permissoes' ? 'app-nav-item is-active' : 'app-nav-item'}
+          aria-current={abaAtiva === 'permissoes' ? 'page' : undefined}
           type="button"
         >
           <ShieldCheck size={18} />
@@ -411,6 +438,7 @@ export default function App() {
           <button 
             onClick={() => setAbaAtiva('dev_cadastro')} 
             className={abaAtiva === 'dev_cadastro' ? 'app-nav-item is-active' : 'app-nav-item'}
+            aria-current={abaAtiva === 'dev_cadastro' ? 'page' : undefined}
             type="button"
           >
             <UserPlus size={18} />
@@ -421,6 +449,7 @@ export default function App() {
         {podeAcessar('ajuda') && <button
           onClick={() => setAbaAtiva('ajuda')} 
           className={abaAtiva === 'ajuda' ? 'app-nav-item is-active' : 'app-nav-item'}
+          aria-current={abaAtiva === 'ajuda' ? 'page' : undefined}
           type="button"
         >
           <HelpCircle size={18} />

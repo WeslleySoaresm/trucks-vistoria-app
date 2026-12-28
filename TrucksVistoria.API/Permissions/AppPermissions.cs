@@ -10,6 +10,42 @@ public static class AppPermissions
     };
 
     public static readonly string[] ManagedRoles = { "gestor", "funcionario" };
+    public static readonly string[] IndividuallyManagedModules =
+        Modules.Where(module => module != "permissoes").ToArray();
+
+    public static string RoleFor(Usuario user)
+    {
+        var tipo = NormalizeRole(user.TipoUsuario);
+        return tipo == "admin" || NormalizeRole(user.Cargo) == "admin" ? "admin" : tipo;
+    }
+
+    public static Dictionary<string, bool> Resolve(
+        string role,
+        IEnumerable<KeyValuePair<string, bool>> roleOverrides,
+        IEnumerable<KeyValuePair<string, bool>> userOverrides)
+    {
+        var permissions = Defaults(role);
+        foreach (var (permission, enabled) in roleOverrides)
+        {
+            if (permissions.ContainsKey(permission))
+            {
+                permissions[permission] = enabled;
+            }
+        }
+
+        if (role != "admin")
+        {
+            foreach (var (permission, enabled) in userOverrides)
+            {
+                if (IndividuallyManagedModules.Contains(permission))
+                {
+                    permissions[permission] = enabled;
+                }
+            }
+        }
+
+        return permissions;
+    }
 
     public static Dictionary<string, bool> Defaults(string role)
     {

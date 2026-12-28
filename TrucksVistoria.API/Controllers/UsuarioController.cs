@@ -118,25 +118,164 @@ namespace MobileTrucks.Controllers
                 return Unauthorized("Sessão inválida ou expirada.");
             }
 
-            var roleTipo = AppPermissions.NormalizeRole(usuario.TipoUsuario);
-            var roleCargo = AppPermissions.NormalizeRole(usuario.Cargo);
-            var role = roleTipo == "admin" || roleCargo == "admin"
-                ? "admin"
-                : roleTipo;
+            var role = AppPermissions.RoleFor(usuario);
             var overrides = await _context.RolePermissions
                 .Where(item => item.EmpresaNome == usuario.EmpresaNome && item.Role == role)
                 .ToDictionaryAsync(item => item.Permission, item => item.Enabled, cancellationToken);
+            var userOverrides = await _context.UserPermissions
+                .Where(item => item.EmpresaNome == usuario.EmpresaNome && item.UsuarioId == usuario.Id)
+                .ToDictionaryAsync(item => item.Permission, item => item.Enabled, cancellationToken);
+            var permissions = AppPermissions.Resolve(role, overrides, userOverrides);
 
-            var permissions = AppPermissions.Defaults(role);
-            foreach (var (permission, enabled) in overrides)
+            return Ok(new { role, permissions });
+        }
+
+        [HttpGet("permissoes/usuarios")]
+        public async Task<IActionResult> ListarUsuariosParaPermissoes(CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null)
             {
-                if (permissions.ContainsKey(permission))
+                return Unauthorized("Sessão inválida ou expirada.");
+            }
+
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email)
+                || string.IsNullOrWhiteSpace(administrador.EmpresaNome))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "Acesso permitido apenas a administradores.");
+            }
+
+            var usuarios = await _context.Usuarios.AsNoTracking()
+                .Where(user => user.EmpresaNome == administrador.EmpresaNome)
+                .OrderBy(user => user.Nome)
+                .Select(user => new { user.Id, user.Nome, user.Email, user.TipoUsuario, user.Cargo })
+                .ToListAsync(cancellationToken);
+
+            return Ok(usuarios.Select(user => new
+            {
+                user.Id,
+                user.Nome,
+                user.Email,
+                role = AppPermissions.NormalizeRole(user.TipoUsuario) == "admin"
+                    || AppPermissions.NormalizeRole(user.Cargo) == "admin"
+                    ? "admin"
+                    : AppPermissions.NormalizeRole(user.TipoUsuario)
+            }));
+        }
+
+        [HttpGet("permissoes/usuarios/{usuarioId:guid}")]
+        public async Task<IActionResult> ObterPermissoesDoUsuario(Guid usuarioId, CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null)
+            {
+                return Unauthorized("Sessão inválida ou expirada.");
+            }
+
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email)
+                || string.IsNullOrWhiteSpace(administrador.EmpresaNome))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "Acesso permitido apenas a administradores.");
+            }
+
+            var usuario = await _context.Usuarios.AsNoTracking().FirstOrDefaultAsync(
+                user => user.Id == usuarioId && user.EmpresaNome == administrador.EmpresaNome,
+                cancellationToken);
+            if (usuario == null)
+            {
+                return NotFound();
+            }
+
+            var role = AppPermissions.RoleFor(usuario);
+            var roleOverrides = await _context.RolePermissions
+                .Where(item => item.EmpresaNome == administrador.EmpresaNome && item.Role == role)
+                .ToDictionaryAsync(item => item.Permission, item => item.Enabled, cancellationToken);
+            var userOverrides = await _context.UserPermissions
+                .Where(item => item.EmpresaNome == administrador.EmpresaNome && item.UsuarioId == usuarioId)
+                .ToDictionaryAsync(item => item.Permission, item => item.Enabled, cancellationToken);
+            var inheritedPermissions = AppPermissions.Resolve(role, roleOverrides, Array.Empty<KeyValuePair<string, bool>>());
+
+            return Ok(new
+            {
+                usuario = new { usuario.Id, usuario.Nome, usuario.Email, role },
+                editableModules = role == "admin" ? Array.Empty<string>() : AppPermissions.IndividuallyManagedModules,
+                inheritedPermissions,
+                overrides = userOverrides,
+                permissions = AppPermissions.Resolve(role, roleOverrides, userOverrides)
+            });
+        }
+
+        [HttpPut("permissoes/usuarios/{usuarioId:guid}")]
+        public async Task<IActionResult> AtualizarPermissoesDoUsuario(
+            Guid usuarioId,
+            [FromBody] UserPermissionsRequest request,
+            CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null)
+            {
+                return Unauthorized("Sessão inválida ou expirada.");
+            }
+
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email)
+                || string.IsNullOrWhiteSpace(administrador.EmpresaNome))
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "Acesso permitido apenas a administradores.");
+            }
+
+            var usuario = await _context.Usuarios.AsNoTracking().FirstOrDefaultAsync(
+                user => user.Id == usuarioId && user.EmpresaNome == administrador.EmpresaNome,
+                cancellationToken);
+            if (usuario == null)
+            {
+                return NotFound();
+            }
+
+            if (AppPermissions.RoleFor(usuario) == "admin")
+            {
+                return BadRequest("As permissões de administradores não podem ser alteradas individualmente.");
+            }
+
+            if (request?.Permissions == null
+                || request.Permissions.Keys.Any(permission => !AppPermissions.IndividuallyManagedModules.Contains(permission)))
+            {
+                return BadRequest("A lista contém módulos inválidos ou reservados a administradores.");
+            }
+
+            var existentes = await _context.UserPermissions
+                .Where(item => item.EmpresaNome == administrador.EmpresaNome && item.UsuarioId == usuarioId)
+                .ToListAsync(cancellationToken);
+
+            foreach (var (modulo, enabled) in request.Permissions)
+            {
+                var registro = existentes.FirstOrDefault(item => item.Permission == modulo);
+                if (!enabled.HasValue)
                 {
-                    permissions[permission] = enabled;
+                    if (registro != null)
+                    {
+                        _context.UserPermissions.Remove(registro);
+                    }
+                }
+                else if (registro == null)
+                {
+                    _context.UserPermissions.Add(new UserPermission
+                    {
+                        EmpresaNome = administrador.EmpresaNome,
+                        UsuarioId = usuarioId,
+                        Permission = modulo,
+                        Enabled = enabled.Value,
+                        UpdatedAtUtc = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    registro.Enabled = enabled.Value;
+                    registro.UpdatedAtUtc = DateTime.UtcNow;
                 }
             }
 
-            return Ok(new { role, permissions });
+            await _context.SaveChangesAsync(cancellationToken);
+            return NoContent();
         }
 
         [HttpGet("permissoes/roles")]
@@ -150,7 +289,7 @@ namespace MobileTrucks.Controllers
 
             if (!AppPermissions.IsAdministrator(administrador, administrador.Email))
             {
-                return Forbid();
+                return StatusCode(StatusCodes.Status403Forbidden, "Acesso permitido apenas a administradores.");
             }
 
             var registros = await _context.RolePermissions
@@ -197,7 +336,7 @@ namespace MobileTrucks.Controllers
 
             if (!AppPermissions.IsAdministrator(administrador, administrador.Email))
             {
-                return Forbid();
+                return StatusCode(StatusCodes.Status403Forbidden, "Acesso permitido apenas a administradores.");
             }
 
             role = AppPermissions.NormalizeRole(role);
@@ -273,5 +412,10 @@ namespace MobileTrucks.Controllers
     public class RolePermissionsRequest
     {
         public required Dictionary<string, bool> Permissions { get; set; }
+    }
+
+    public class UserPermissionsRequest
+    {
+        public required Dictionary<string, bool?> Permissions { get; set; }
     }
 }

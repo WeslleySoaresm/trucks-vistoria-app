@@ -87,7 +87,7 @@ export Supabase__AnonKey='sua_chave_publica_anon'
 Não grave credenciais reais em `appsettings.json`. No Render, cadastre
 `ConnectionStrings__DefaultConnection`, `Supabase__Url` e `Supabase__AnonKey`
 nas variáveis de ambiente do serviço. A chave anônima é usada somente para
-validar a sessão enviada pelo frontend antes de alterar permissões de perfil.
+validar a sessão enviada pelo frontend ao consultar ou alterar permissões.
 
 ### Supabase Auth
 
@@ -250,6 +250,28 @@ A migration `AdicionarPermissoesPorPerfil` cria a tabela de módulos liberados
 por empresa e perfil. O administrador é identificado pelo `TipoUsuario` ou
 `Cargo` `admin` no banco e pode configurar os perfis `gestor` e `funcionario`
 pela tela **Acessos**.
+
+A migration `AdicionarPermissoesPorUsuario` acrescenta ajustes individuais por
+empresa, usuário e módulo. Na API, cada ajuste individual substitui o valor do
+perfil; remover o ajuste volta a usar o perfil. Somente administradores da mesma
+empresa podem consultar ou alterar esses ajustes. As permissões de administradores
+e o módulo de administração de acessos não são editáveis individualmente.
+
+Os endpoints autenticados `GET /api/usuario/permissoes/usuarios` e
+`GET /api/usuario/permissoes/usuarios/{id}` listam usuários da empresa e os
+respectivos acessos. Para atualizar apenas os módulos informados, envie
+`PUT /api/usuario/permissoes/usuarios/{id}` com, por exemplo,
+`{"permissions":{"dados":true,"nova":false,"historico":null}}`. O valor `null`
+remove o ajuste e restaura a herança do perfil.
+
+Na tela **Acessos**, o administrador pode selecionar um usuário e ajustar os
+módulos com interruptores ou restaurar o padrão do perfil. Os módulos que a
+navegação atual reserva a outro perfil permanecem indisponíveis até que a proteção
+dos dados seja implementada. A interface e os endpoints não garantem bloqueio
+de dados nas demais rotas da API ou no Storage.
+
+Antes de publicar a API, faça backup e avalie as migrations pendentes, inclusive
+`AdicionarPermissoesPorPerfil` e `PersistirPneusChecklist`.
 
 Se o comando `dotnet ef` não estiver instalado:
 
