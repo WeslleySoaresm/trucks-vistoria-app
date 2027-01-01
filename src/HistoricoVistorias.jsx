@@ -3,9 +3,7 @@ import { Camera, MapPin, X } from 'lucide-react';
 import StoredPhoto from './components/StoredPhoto';
 import AsyncState from './components/AsyncState';
 import { SkeletonTable } from './components/Skeleton';
-
-// URL da sua API .NET
-const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
+import { fetchApiAutenticada } from './utils/api';
 
 export default function HistoricoVistorias({ user }) {
   const [vistorias, setVistorias] = useState([]);
@@ -19,21 +17,12 @@ export default function HistoricoVistorias({ user }) {
     setLoading(true);
     setErroCarregamento('');
     try {
-      // 1. Busca o histórico geral direto da sua API .NET
-      const response = await fetch(`${API_URL}/Vistoria`);
+      const response = await fetchApiAutenticada('/Vistoria?visao=historico', {}, userId);
       if (!response.ok) throw new Error("Erro ao conectar com a API");
       
       const data = await response.json();
 
-      // 2. Filtra as vistorias pertencentes ao funcionário logado (Tratando camelCase ou PascalCase)
-      const minhasVistorias = data.filter(v => {
-        const idDoUsuarioNoBanco = v.usuarioId || v.UsuarioId;
-        if (!idDoUsuarioNoBanco || !userId) return false;
-        return String(idDoUsuarioNoBanco).trim().toLowerCase() === String(userId).trim().toLowerCase();
-      });
-
-      // 3. Mapeia e formata os dados vindos do C# para a estrutura da tela
-      const formatados = minhasVistorias.map(v => {
+      const formatados = data.map(v => {
         const dataCriacao = v.dataCriacao || v.DataCriacao;
         const placa = v.placa || v.Placa;
         const tipoServico = v.tipoServico || v.TipoServico;

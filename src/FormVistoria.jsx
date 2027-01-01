@@ -20,7 +20,7 @@ import AsyncState from './components/AsyncState';
 import { SkeletonLines } from './components/Skeleton';
 import { progressoFotos } from './utils/fotosGuiadas';
 
-import { API_URL } from './utils/api';
+import { API_URL, fetchApiAutenticada, obterCabecalhoAutorizacao } from './utils/api';
 const criarId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export default function FormVistoria({ user }) {
@@ -238,6 +238,7 @@ export default function FormVistoria({ user }) {
         dispararNotificacao('sucesso', `Sinal recuperado! Sincronizando ${fila.length} vistoria(s) pendente(s)...`);
 
         let enviadas = 0;
+        let falhas = 0;
         for (const vistoria of fila) {
           try {
             const paths = [];
@@ -247,7 +248,8 @@ export default function FormVistoria({ user }) {
                 continue;
               }
 
-              const fileName = `rascunhos/${vistoria.payload.UsuarioId || 'anonimo'}/${foto.id}.jpg`;
+              await obterCabecalhoAutorizacao(user?.id);
+              const fileName = `rascunhos/${user.id}/${foto.id}.jpg`;
               const { data, error } = await supabase.storage
                 .from('vistorias')
                 .upload(fileName, foto.blob, { contentType: 'image/jpeg', upsert: true });
@@ -258,23 +260,27 @@ export default function FormVistoria({ user }) {
               paths.push(data.path);
             }
 
-            const response = await fetch(`${API_URL}/Vistoria`, {
+            const response = await fetchApiAutenticada('/Vistoria', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ ...vistoria.payload, Evidencias: paths })
-            });
+            }, user?.id);
 
             if (!response.ok) throw new Error(await response.text() || 'API recusou a sincronização temporariamente.');
 
             await excluirVistoriaPendente(vistoria.id);
             enviadas += 1;
           } catch (error) {
+            falhas += 1;
             console.error('[Sync] Erro ao sincronizar vistoria pendente:', error);
           }
         }
 
         if (enviadas > 0) {
           dispararNotificacao('sucesso', `${enviadas} vistoria(s) sincronizada(s) com sucesso.`);
+        }
+        if (falhas > 0) {
+          dispararNotificacao('erro', `${falhas} vistoria(s) continuam pendentes. Verifique a sessão e as permissões.`);
         }
       } catch (error) {
         console.error('[Sync] Falha ao acessar a fila offline:', error);
@@ -293,7 +299,7 @@ export default function FormVistoria({ user }) {
       window.removeEventListener('online', processarFilaOffline);
       window.removeEventListener('offline', atualizarConexao);
     };
-  }, [chaveRascunho, dispararNotificacao]);
+  }, [chaveRascunho, dispararNotificacao, user?.id]);
 
   const clientesFiltrados = clientesLista.filter(cli =>
     cli.toLowerCase().includes(termoBusca.toLowerCase())
@@ -372,6 +378,10 @@ export default function FormVistoria({ user }) {
     const nomeClienteFinal = cliente.trim().toUpperCase();
 
     if (!rascunhoCarregado) return;
+    if (!user?.id) {
+      dispararNotificacao('erro', 'Entre novamente antes de registrar a vistoria.');
+      return;
+    }
 
     const faltasFotos = progresso.emFalta.map(angulo => angulo.nome.toLowerCase());
     if (!temAvarias || faltasFotos.length) {
@@ -400,14 +410,12 @@ export default function FormVistoria({ user }) {
     } catch (e) { console.warn("GPS indisponível.", e); }
 
     const placaFormatada = placa.trim().toUpperCase();
-    const usuarioIdFinal = user?.id && user.id !== "Sistema" ? user.id : "3fa85f64-5717-4562-b3fc-2c963f66afa6";
-
     const payloadGeral = {
       Placa: String(placaFormatada).trim(),
       Cliente: nomeClienteFinal, 
       ClienteNome: nomeClienteFinal,
       clienteNome: nomeClienteFinal,
-      UsuarioId: usuarioIdFinal, 
+      UsuarioId: user.id,
       Equipe: String(equipe).trim(),
       TipoServico: String(tipoServico).trim(),
       Observacao: String(observacao || '').trim(),
@@ -456,11 +464,11 @@ export default function FormVistoria({ user }) {
         Evidencias: fotosEnviadas.map(foto => foto.storagePath)
       };
 
-      const response = await fetch(`${API_URL}/Vistoria`, {
+      const response = await fetchApiAutenticada('/Vistoria', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payloadFinal)
-      });
+      }, user?.id);
 
       if (!response.ok) {
         const erroMsg = await response.text();

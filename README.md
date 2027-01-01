@@ -264,11 +264,67 @@ respectivos acessos. Para atualizar apenas os módulos informados, envie
 `{"permissions":{"dados":true,"nova":false,"historico":null}}`. O valor `null`
 remove o ajuste e restaura a herança do perfil.
 
-Na tela **Acessos**, o administrador pode selecionar um usuário e ajustar os
-módulos com interruptores ou restaurar o padrão do perfil. Os módulos que a
+Na tela **Acessos**, o administrador pode buscar um usuário por nome ou e-mail,
+selecioná-lo na lista e ajustar os módulos com interruptores ou restaurar o
+padrão do perfil. Os módulos que a
 navegação atual reserva a outro perfil permanecem indisponíveis até que a proteção
 dos dados seja implementada. A interface e os endpoints não garantem bloqueio
-de dados nas demais rotas da API ou no Storage.
+de dados em todas as rotas da API ou no Storage.
+
+#### Base local para permissões por ação
+
+Os endpoints experimentais sob `/api/usuario/permissoes/acoes` consultam e
+salvam ações como `nova.criar` e `checkcar.ler`, por perfil ou usuário. Eles
+reutilizam as tabelas existentes: os ajustes por ação usam chaves com prefixo
+`action:` e não substituem os ajustes antigos por módulo. O valor `null` remove
+um ajuste e restaura a herança. Ações inexistentes ou indisponíveis para o
+perfil são rejeitadas. A permissão de módulo antiga continua sendo necessária,
+inclusive quando uma ação individual é liberada.
+
+Como padrão conservador, ações de exclusão começam desativadas e precisam ser
+revisadas; as demais ações disponíveis seguem o acesso existente ao módulo.
+Administradores mantêm acesso às ações reconhecidas. A administração desses
+ajustes continua restrita a administradores da empresa.
+
+Na implementação local, a tela **Acessos** mantém os controles de módulos e
+oferece uma tabela de ações por perfil ou usuário. A busca filtra somente a
+exibição: **Marcar todos** e **Desmarcar todos** afetam todas as ações editáveis,
+inclusive as ocultas. O botão **Padrão** remove e salva imediatamente o ajuste
+individual ou do perfil; ele fica indisponível enquanto houver ações pendentes.
+Salve os módulos antes de editar ações. Administradores não são editáveis.
+
+A tabela disponibiliza apenas as ações já verificadas nas rotas de vistorias.
+CheckCar, Ajuda e outras funcionalidades ainda não são protegidas por ação;
+as demais rotas e o Storage também não estão protegidos por essa regra. Não
+considere o sistema inteiro protegido por essas permissões. A tela depende da
+API atualizada e não funciona com a versão publicada anteriormente.
+
+#### Isolamento de vistorias
+
+A migration `VincularVistoriasAEmpresa` adiciona uma empresa opcional à
+vistoria, sem atribuir automaticamente os registros antigos. Vistorias sem
+empresa não são retornadas nem excluídas pelas rotas atualizadas; é necessário
+planejar sua revisão antes de disponibilizá-las. Novas vistorias recebem empresa
+e usuário a partir da sessão validada no servidor.
+
+As consultas autenticadas usam `visao=painel`, `dados`, `meta` ou `historico` e
+verificam a ação correspondente. Gestores com permissão consultam dados da
+própria empresa; funcionários consultam apenas suas vistorias. O painel recebe
+somente os campos necessários à sua exibição. Exclusões individuais e em massa
+exigem `visao=dados` ou `visao=meta`, verificam a ação de exclusão e respeitam o
+escopo. Na fila offline, registros recusados permanecem no dispositivo.
+
+Essa proteção depende da migration e da publicação coordenada da API e do
+frontend: versões antigas do frontend não enviam a sessão e a visão exigidas.
+Aplicar apenas a migration não protege a API antiga. Não há procedimento de
+revisão dos registros antigos nesta etapa. As regras do Storage e as demais APIs,
+incluindo clientes e CheckCar, devem ser tratadas separadamente.
+
+Para o teste de integração em um PostgreSQL **descartável e vazio**, carregue
+`tests/vistorias-fixtures.sql`, inicie `node tests/vistorias-fake-auth.cjs` e
+inicie a API em `127.0.0.1:55872`, usando esse banco e a autenticação fictícia
+em `http://127.0.0.1:55871`. Execute `node tests/vistorias.integration.cjs`.
+O teste cria e exclui dados fictícios; nunca aponte esses serviços para produção.
 
 Antes de publicar a API, faça backup e avalie as migrations pendentes, inclusive
 `AdicionarPermissoesPorPerfil` e `PersistirPneusChecklist`.

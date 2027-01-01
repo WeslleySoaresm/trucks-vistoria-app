@@ -17,6 +17,7 @@ public class Vistoria
     public string Localizacao { get; set; } = string.Empty;
     public DateTime DataCriacao { get; set; } = DateTime.UtcNow;
     public string Status { get; set; } = "inicial";
+    public string? EmpresaNome { get; set; }
     //Coluna para relacionar a vistoria com o usuário que a criou
     public Guid UsuarioId { get; set; }
     public Usuario? Usuario { get; set; } 

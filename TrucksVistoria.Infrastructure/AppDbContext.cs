@@ -42,6 +42,9 @@ public class AppDbContext : DbContext
             .HasForeignKey(permission => permission.UsuarioId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        modelBuilder.Entity<Vistoria>()
+            .HasIndex(vistoria => new { vistoria.EmpresaNome, vistoria.UsuarioId });
+
         modelBuilder.Entity<DashboardVistoria>()
                 .ToView("dashboard_vistorias", "MobileTrucks") // Diz que é uma VIEW
                 .HasNoKey(); // Views geralmente não têm chave primária no EF

@@ -22,6 +22,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHttpClient<SupabaseSessionService>();
+builder.Services.AddScoped<VistoriaAccessService>();
 
 // 2. Configuração do Banco de Dados
 builder.Services.AddDbContext<AppDbContext>(options =>
