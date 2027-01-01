@@ -234,18 +234,19 @@ export default function App() {
   }, [session, carregandoPerfil, carregarPermissoes]);
 
   useEffect(() => {
-    if (carregandoPermissoes) return;
+    if (loading || !session || carregandoPerfil || carregandoPermissoes) return;
     const modulos = Object.entries(permissoes)
       .filter(([, permitido]) => permitido)
       .map(([modulo]) => modulo);
-    if (modulos.includes(abaAtiva) || abaAtiva === 'dev_cadastro') return;
+    if (modulos.includes(abaAtiva) || abaAtiva === 'dev_cadastro'
+      || (abaAtiva === 'permissoes' && isPlatformAdmin)) return;
 
     const primeiraTela = ['nova', 'admin', 'dados', 'meta', 'historico', 'checkcar', 'ajuda']
       .find(modulo => permissoes[modulo]);
     if (!primeiraTela) return;
     const timer = window.setTimeout(() => setAbaAtiva(primeiraTela), 0);
     return () => window.clearTimeout(timer);
-  }, [abaAtiva, carregandoPermissoes, permissoes]);
+  }, [abaAtiva, carregandoPerfil, carregandoPermissoes, isPlatformAdmin, loading, permissoes, session]);
 
   useEffect(() => {
     const mostrarAbaAtiva = () => {

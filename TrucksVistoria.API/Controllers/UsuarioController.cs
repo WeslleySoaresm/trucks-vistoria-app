@@ -200,7 +200,9 @@ namespace MobileTrucks.Controllers
                 usuario = new { usuario.Id, usuario.Nome, usuario.Email, role },
                 editableModules = role == "admin" ? Array.Empty<string>() : AppPermissions.IndividuallyManagedModules,
                 inheritedPermissions,
-                overrides = userOverrides,
+                overrides = userOverrides
+                    .Where(item => AppPermissions.IndividuallyManagedModules.Contains(item.Key))
+                    .ToDictionary(item => item.Key, item => item.Value),
                 permissions = AppPermissions.Resolve(role, roleOverrides, userOverrides)
             });
         }
@@ -385,6 +387,176 @@ namespace MobileTrucks.Controllers
             return NoContent();
         }
 
+        [HttpGet("permissoes/acoes")]
+        public async Task<IActionResult> ObterMinhasAcoes(CancellationToken cancellationToken)
+        {
+            var usuario = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (usuario == null) return Unauthorized("Sessão inválida ou expirada.");
+            if (string.IsNullOrWhiteSpace(usuario.EmpresaNome)) return StatusCode(StatusCodes.Status403Forbidden);
+
+            var role = AppPermissions.RoleFor(usuario);
+            var roleOverrides = await ObterAjustesPerfil(usuario.EmpresaNome, role, cancellationToken);
+            var userOverrides = await ObterAjustesUsuario(usuario.EmpresaNome, usuario.Id, cancellationToken);
+            var modules = AppPermissions.Resolve(role, roleOverrides, userOverrides);
+            return Ok(new { role, permissions = ActionPermissions.Resolve(role, modules, roleOverrides, userOverrides) });
+        }
+
+        [HttpGet("permissoes/acoes/roles/{role}")]
+        public async Task<IActionResult> ObterAcoesDaRole(string role, CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null) return Unauthorized("Sessão inválida ou expirada.");
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email)
+                || string.IsNullOrWhiteSpace(administrador.EmpresaNome)) return StatusCode(StatusCodes.Status403Forbidden);
+            if (!AppPermissions.ManagedRoles.Contains(role)) return BadRequest("Perfil inválido.");
+
+            var roleOverrides = await ObterAjustesPerfil(administrador.EmpresaNome, role, cancellationToken);
+            var modules = AppPermissions.Resolve(role, roleOverrides, Array.Empty<KeyValuePair<string, bool>>());
+            return Ok(new
+            {
+                role,
+                availableActions = ActionPermissions.Keys.Where(key => ActionPermissions.IsAvailableForRole(role, key)),
+                overrides = ActionPermissions.ExtractOverrides(roleOverrides),
+                permissions = ActionPermissions.Resolve(role, modules, roleOverrides, new Dictionary<string, bool>())
+            });
+        }
+
+        [HttpPut("permissoes/acoes/roles/{role}")]
+        public async Task<IActionResult> AtualizarAcoesDaRole(
+            string role, [FromBody] ActionPermissionsRequest request, CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null) return Unauthorized("Sessão inválida ou expirada.");
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email)
+                || string.IsNullOrWhiteSpace(administrador.EmpresaNome)) return StatusCode(StatusCodes.Status403Forbidden);
+            if (!AppPermissions.ManagedRoles.Contains(role)) return BadRequest("Perfil inválido.");
+            if (!AcoesValidas(request, role)) return BadRequest("A lista contém ações inválidas ou indisponíveis para o perfil.");
+
+            var existentes = await _context.RolePermissions
+                .Where(item => item.EmpresaNome == administrador.EmpresaNome && item.Role == role)
+                .ToListAsync(cancellationToken);
+            foreach (var (key, enabled) in request.Permissions)
+            {
+                var storedKey = ActionPermissions.StorageKey(key);
+                var registro = existentes.FirstOrDefault(item => item.Permission == storedKey);
+                if (!enabled.HasValue)
+                {
+                    if (registro != null) _context.RolePermissions.Remove(registro);
+                }
+                else if (registro == null)
+                {
+                    _context.RolePermissions.Add(new RolePermission
+                    {
+                        EmpresaNome = administrador.EmpresaNome,
+                        Role = role,
+                        Permission = storedKey,
+                        Enabled = enabled.Value,
+                        UpdatedAtUtc = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    registro.Enabled = enabled.Value;
+                    registro.UpdatedAtUtc = DateTime.UtcNow;
+                }
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return NoContent();
+        }
+
+        [HttpGet("permissoes/acoes/usuarios/{usuarioId:guid}")]
+        public async Task<IActionResult> ObterAcoesDoUsuario(Guid usuarioId, CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null) return Unauthorized("Sessão inválida ou expirada.");
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email)
+                || string.IsNullOrWhiteSpace(administrador.EmpresaNome)) return StatusCode(StatusCodes.Status403Forbidden);
+
+            var usuario = await _context.Usuarios.AsNoTracking().FirstOrDefaultAsync(
+                item => item.Id == usuarioId && item.EmpresaNome == administrador.EmpresaNome, cancellationToken);
+            if (usuario == null) return NotFound();
+
+            var role = AppPermissions.RoleFor(usuario);
+            var roleOverrides = await ObterAjustesPerfil(administrador.EmpresaNome, role, cancellationToken);
+            var userOverrides = await ObterAjustesUsuario(administrador.EmpresaNome, usuario.Id, cancellationToken);
+            var inheritedModules = AppPermissions.Resolve(role, roleOverrides, Array.Empty<KeyValuePair<string, bool>>());
+            var effectiveModules = AppPermissions.Resolve(role, roleOverrides, userOverrides);
+            return Ok(new
+            {
+                usuario = new { usuario.Id, usuario.Nome, usuario.Email, role },
+                availableActions = role == "admin"
+                    ? Array.Empty<string>()
+                    : ActionPermissions.Keys.Where(key => ActionPermissions.IsAvailableForRole(role, key)).ToArray(),
+                inheritedPermissions = ActionPermissions.Resolve(role, inheritedModules, roleOverrides, new Dictionary<string, bool>()),
+                overrides = ActionPermissions.ExtractOverrides(userOverrides),
+                permissions = ActionPermissions.Resolve(role, effectiveModules, roleOverrides, userOverrides)
+            });
+        }
+
+        [HttpPut("permissoes/acoes/usuarios/{usuarioId:guid}")]
+        public async Task<IActionResult> AtualizarAcoesDoUsuario(
+            Guid usuarioId, [FromBody] ActionPermissionsRequest request, CancellationToken cancellationToken)
+        {
+            var administrador = await ObterUsuarioAutenticadoAsync(cancellationToken);
+            if (administrador == null) return Unauthorized("Sessão inválida ou expirada.");
+            if (!AppPermissions.IsAdministrator(administrador, administrador.Email)
+                || string.IsNullOrWhiteSpace(administrador.EmpresaNome)) return StatusCode(StatusCodes.Status403Forbidden);
+
+            var usuario = await _context.Usuarios.AsNoTracking().FirstOrDefaultAsync(
+                item => item.Id == usuarioId && item.EmpresaNome == administrador.EmpresaNome, cancellationToken);
+            if (usuario == null) return NotFound();
+            var role = AppPermissions.RoleFor(usuario);
+            if (role == "admin") return BadRequest("As permissões de administradores não podem ser alteradas individualmente.");
+            if (!AcoesValidas(request, role)) return BadRequest("A lista contém ações inválidas ou indisponíveis para o perfil.");
+
+            var existentes = await _context.UserPermissions
+                .Where(item => item.EmpresaNome == administrador.EmpresaNome && item.UsuarioId == usuarioId)
+                .ToListAsync(cancellationToken);
+            foreach (var (key, enabled) in request.Permissions)
+            {
+                var storedKey = ActionPermissions.StorageKey(key);
+                var registro = existentes.FirstOrDefault(item => item.Permission == storedKey);
+                if (!enabled.HasValue)
+                {
+                    if (registro != null) _context.UserPermissions.Remove(registro);
+                }
+                else if (registro == null)
+                {
+                    _context.UserPermissions.Add(new UserPermission
+                    {
+                        EmpresaNome = administrador.EmpresaNome,
+                        UsuarioId = usuarioId,
+                        Permission = storedKey,
+                        Enabled = enabled.Value,
+                        UpdatedAtUtc = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    registro.Enabled = enabled.Value;
+                    registro.UpdatedAtUtc = DateTime.UtcNow;
+                }
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return NoContent();
+        }
+
+        private static bool AcoesValidas(ActionPermissionsRequest? request, string role) =>
+            request?.Permissions != null && request.Permissions.Count > 0
+            && request.Permissions.Keys.All(key => ActionPermissions.IsAvailableForRole(role, key));
+
+        private Task<Dictionary<string, bool>> ObterAjustesPerfil(string empresa, string role, CancellationToken cancellationToken) =>
+            _context.RolePermissions.AsNoTracking()
+                .Where(item => item.EmpresaNome == empresa && item.Role == role)
+                .ToDictionaryAsync(item => item.Permission, item => item.Enabled, cancellationToken);
+
+        private Task<Dictionary<string, bool>> ObterAjustesUsuario(string empresa, Guid usuarioId, CancellationToken cancellationToken) =>
+            _context.UserPermissions.AsNoTracking()
+                .Where(item => item.EmpresaNome == empresa && item.UsuarioId == usuarioId)
+                .ToDictionaryAsync(item => item.Permission, item => item.Enabled, cancellationToken);
+
         private async Task<Usuario?> ObterUsuarioAutenticadoAsync(CancellationToken cancellationToken)
         {
             var authorization = Request.Headers.Authorization.ToString();
@@ -415,6 +587,11 @@ namespace MobileTrucks.Controllers
     }
 
     public class UserPermissionsRequest
+    {
+        public required Dictionary<string, bool?> Permissions { get; set; }
+    }
+
+    public class ActionPermissionsRequest
     {
         public required Dictionary<string, bool?> Permissions { get; set; }
     }

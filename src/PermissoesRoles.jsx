@@ -5,11 +5,13 @@ import { MODULOS } from './utils/permissions';
 
 import { API_URL } from './utils/api';
 import AsyncState from './components/AsyncState';
-import { SkeletonCards } from './components/Skeleton';
+import { SkeletonCards, SkeletonTable } from './components/Skeleton';
+import PermissoesAcoes from './PermissoesAcoes';
 const ROLES = [
   { id: 'gestor', title: 'Gestor', description: 'Gestão operacional e painéis' },
   { id: 'funcionario', title: 'Funcionário', description: 'Execução das vistorias' }
 ];
+const NOMES_PERFIS = { admin: 'Administrador', gestor: 'Gestor', funcionario: 'Funcionário' };
 
 async function authorizationHeader() {
   const { data, error } = await supabase.auth.getSession();
@@ -18,13 +20,15 @@ async function authorizationHeader() {
   return { Authorization: `Bearer ${data.session.access_token}` };
 }
 
-function PermissoesPorPerfil({ onAtualizar }) {
+function PermissoesPorPerfil({ onAtualizar, ativo, pendenteAcoes, salvandoAcoes, onPendenteAcoes, onSalvandoAcoes, onSalvandoPerfil }) {
   const [matriz, setMatriz] = useState({});
   const [empresa, setEmpresa] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState('');
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
+  const [perfisAlterados, setPerfisAlterados] = useState([]);
+  const [versaoAcoes, setVersaoAcoes] = useState(0);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -41,7 +45,11 @@ function PermissoesPorPerfil({ onAtualizar }) {
       }
 
       const data = await response.json();
-      setMatriz(data.roles || {});
+      if (!data.roles || typeof data.roles !== 'object' || Array.isArray(data.roles)) {
+        throw new Error('A matriz de acessos recebida é inválida.');
+      }
+      setMatriz(data.roles);
+      setPerfisAlterados([]);
       setEmpresa(data.empresaNome || '');
     } catch (error) {
       setErro(error.message || 'Falha ao carregar as permissões.');
@@ -57,6 +65,7 @@ function PermissoesPorPerfil({ onAtualizar }) {
 
   const alterar = (role, modulo) => {
     setSucesso('');
+    setPerfisAlterados(atuais => atuais.includes(role) ? atuais : [...atuais, role]);
     setMatriz(atual => ({
       ...atual,
       [role]: {
@@ -68,6 +77,7 @@ function PermissoesPorPerfil({ onAtualizar }) {
 
   const salvar = async role => {
     setSalvando(role);
+    onSalvandoPerfil(true);
     setErro('');
     setSucesso('');
     try {
@@ -84,11 +94,14 @@ function PermissoesPorPerfil({ onAtualizar }) {
       }
 
       setSucesso(`Acessos de ${role} atualizados.`);
+      setPerfisAlterados(atuais => atuais.filter(item => item !== role));
+      setVersaoAcoes(atual => atual + 1);
       await onAtualizar?.();
     } catch (error) {
       setErro(error.message || 'Falha ao salvar as permissões.');
     } finally {
       setSalvando('');
+      onSalvandoPerfil(false);
     }
   };
 
@@ -124,7 +137,15 @@ function PermissoesPorPerfil({ onAtualizar }) {
             <p>Defina quais módulos cada perfil pode visualizar em {empresa || 'sua empresa'}.</p>
           </div>
         </div>
-        <button type="button" className="permissions-refresh" onClick={carregar}>
+        <button
+          type="button"
+          className="permissions-refresh"
+          disabled={pendenteAcoes || salvandoAcoes || Boolean(salvando)}
+          onClick={() => {
+            if (perfisAlterados.length && !window.confirm('Descartar as alterações não salvas dos módulos?')) return;
+            carregar();
+          }}
+        >
           <RefreshCw size={17} /> Atualizar
         </button>
       </header>
@@ -163,6 +184,7 @@ function PermissoesPorPerfil({ onAtualizar }) {
                       type="checkbox"
                       role="switch"
                       checked={Boolean(matriz[role.id]?.[modulo])}
+                      disabled={pendenteAcoes || salvandoAcoes || Boolean(salvando)}
                       onChange={() => alterar(role.id, modulo)}
                     />
                     <span className="permission-switch" aria-hidden="true" />
@@ -173,7 +195,7 @@ function PermissoesPorPerfil({ onAtualizar }) {
             <button
               type="button"
               className="permission-save"
-              disabled={salvando === role.id}
+              disabled={Boolean(salvando) || pendenteAcoes || salvandoAcoes}
               onClick={() => salvar(role.id)}
             >
               {salvando === role.id
@@ -184,6 +206,18 @@ function PermissoesPorPerfil({ onAtualizar }) {
         ))}
       </div>
 
+      {ativo && (
+        <PermissoesAcoes
+          modo="perfil"
+          perfis={ROLES}
+          modulos={matriz}
+          versao={versaoAcoes}
+          bloqueado={perfisAlterados.length > 0 || Boolean(salvando)}
+          onPendente={onPendenteAcoes}
+          onSalvando={onSalvandoAcoes}
+        />
+      )}
+
       <div className="permissions-note">
         O perfil administrador mantém acesso irrestrito à estrutura da empresa.
         Alterações são aplicadas aos usuários do perfil na próxima sincronização.
@@ -192,8 +226,9 @@ function PermissoesPorPerfil({ onAtualizar }) {
   );
 }
 
-function PermissoesPorUsuario({ onPendente, onSalvando }) {
+function PermissoesPorUsuario({ onPendente, onSalvando, pendenteAcoes, salvandoAcoes, onPendenteAcoes, onSalvandoAcoes }) {
   const [usuarios, setUsuarios] = useState([]);
+  const [busca, setBusca] = useState('');
   const [usuarioId, setUsuarioId] = useState('');
   const [detalhes, setDetalhes] = useState(null);
   const [ajustes, setAjustes] = useState({});
@@ -253,7 +288,7 @@ function PermissoesPorUsuario({ onPendente, onSalvando }) {
         });
         if (!response.ok) throw new Error(await response.text() || 'Não foi possível carregar os acessos do usuário.');
         const data = await response.json();
-        if (!data.usuario || !data.inheritedPermissions || !data.overrides || !Array.isArray(data.editableModules)) {
+        if (!data.usuario || !data.inheritedPermissions || !data.overrides || !data.permissions || !Array.isArray(data.editableModules)) {
           throw new Error('As permissões recebidas são inválidas.');
         }
         if (!controller.signal.aborted) {
@@ -274,14 +309,16 @@ function PermissoesPorUsuario({ onPendente, onSalvando }) {
 
   const haAlteracoes = Object.keys(alteracoes).length > 0;
 
-  const selecionarUsuario = event => {
-    if (haAlteracoes && !window.confirm('Descartar as alterações não salvas?')) return;
-    setUsuarioId(event.target.value);
+  const selecionarUsuario = novoUsuarioId => {
+    if (novoUsuarioId === usuarioId) return;
+    if ((haAlteracoes || pendenteAcoes) && !window.confirm('Descartar as alterações não salvas?')) return;
+    setUsuarioId(novoUsuarioId);
     setDetalhes(null);
     setCarregandoDetalhes(false);
     setAjustes({});
     setAlteracoes({});
     onPendente(false);
+    onPendenteAcoes(false);
     setErroDetalhes('');
     setSucesso('');
   };
@@ -314,6 +351,9 @@ function PermissoesPorUsuario({ onPendente, onSalvando }) {
       setAlteracoes({});
       onPendente(false);
       setSucesso('Acessos individuais salvos. A atualização será aplicada na próxima sincronização do usuário.');
+      setDetalhes(null);
+      setCarregandoDetalhes(true);
+      setVersaoDetalhes(versao => versao + 1);
     } catch (error) {
       setErroDetalhes(error.message || 'Falha ao salvar os acessos.');
     } finally {
@@ -323,7 +363,7 @@ function PermissoesPorUsuario({ onPendente, onSalvando }) {
   };
 
   if (carregandoLista) {
-    return <div aria-busy="true"><SkeletonCards count={1} columns={1} /></div>;
+    return <div aria-busy="true"><SkeletonTable rows={4} columns={4} label="Carregando usuários" /></div>;
   }
 
   if (erroLista) {
@@ -334,19 +374,77 @@ function PermissoesPorUsuario({ onPendente, onSalvando }) {
     return <AsyncState title="Nenhum usuário encontrado" message="Os usuários da sua empresa aparecerão aqui." />;
   }
 
+  const termoBusca = busca.trim().toLocaleLowerCase('pt-BR');
+  const usuariosFiltrados = usuarios.filter(usuario =>
+    `${usuario.nome ?? ''} ${usuario.email ?? ''}`.toLocaleLowerCase('pt-BR').includes(termoBusca)
+  );
+
   return (
     <div className="permissions-users">
-      <label className="permissions-user-picker">
-        <span>Selecione um usuário</span>
-        <select value={usuarioId} onChange={selecionarUsuario} disabled={salvando}>
-          <option value="">Escolha um usuário</option>
-          {usuarios.map(usuario => (
-            <option key={usuario.id} value={usuario.id}>
-              {usuario.nome} — {usuario.email}
-            </option>
-          ))}
-        </select>
-      </label>
+      <section className="permissions-user-list" aria-labelledby="permissions-user-list-title">
+        <div className="permissions-user-list__header">
+          <div>
+            <h3 id="permissions-user-list-title">Usuários</h3>
+            <p>Selecione uma pessoa para consultar ou ajustar seus acessos.</p>
+          </div>
+          <label className="permissions-user-search">
+            <span>Buscar por nome ou e-mail</span>
+            <input
+              type="search"
+              value={busca}
+              onChange={event => setBusca(event.target.value)}
+              placeholder="Buscar por nome ou e-mail"
+            />
+          </label>
+          {usuarioId && (
+            <button
+              type="button"
+              className="permissions-user-select"
+              disabled={salvando || salvandoAcoes}
+              onClick={() => selecionarUsuario('')}
+            >
+              Fechar acessos
+            </button>
+          )}
+        </div>
+        {usuariosFiltrados.length === 0 ? (
+          <p className="permissions-user-empty" role="status">Nenhum usuário encontrado para esta busca.</p>
+        ) : (
+          <div className="permissions-user-table-scroll" tabIndex={0} role="region" aria-label="Lista de usuários">
+            <table className="permissions-user-table">
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">E-mail</th>
+                  <th scope="col">Perfil</th>
+                  <th scope="col">Acessos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {usuariosFiltrados.map(usuario => (
+                  <tr key={usuario.id}>
+                    <th scope="row">{usuario.nome || '—'}</th>
+                    <td>{usuario.email || '—'}</td>
+                    <td>{NOMES_PERFIS[usuario.role] || usuario.role || 'Não informado'}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="permissions-user-select"
+                        aria-label={`Ver acessos de ${usuario.nome || usuario.email}`}
+                        aria-pressed={usuarioId === usuario.id}
+                        disabled={salvando || salvandoAcoes}
+                        onClick={() => selecionarUsuario(usuario.id)}
+                      >
+                        {usuarioId === usuario.id ? 'Selecionado' : 'Ver acessos'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {carregandoDetalhes && <div aria-busy="true"><SkeletonCards count={1} columns={1} /></div>}
       {erroDetalhes && (
@@ -386,7 +484,7 @@ function PermissoesPorUsuario({ onPendente, onSalvando }) {
                       </div>
                       <div className="permission-user-actions">
                         {personalizado && disponivel && (
-                          <button type="button" className="permission-reset" onClick={() => alterar(modulo, null)} disabled={salvando}>
+                          <button type="button" className="permission-reset" onClick={() => alterar(modulo, null)} disabled={salvando || pendenteAcoes || salvandoAcoes}>
                             Padrão do perfil
                           </button>
                         )}
@@ -396,7 +494,7 @@ function PermissoesPorUsuario({ onPendente, onSalvando }) {
                             role="switch"
                             aria-label={`${label} para ${detalhes.usuario.nome}`}
                             checked={disponivel && Boolean(ativo)}
-                            disabled={!disponivel || salvando}
+                            disabled={!disponivel || salvando || pendenteAcoes || salvandoAcoes}
                             onChange={event => alterar(modulo, event.target.checked)}
                           />
                           <span className="permission-switch" aria-hidden="true" />
@@ -406,11 +504,21 @@ function PermissoesPorUsuario({ onPendente, onSalvando }) {
                   );
                 })}
               </div>
-              <button type="button" className="permission-save" disabled={salvando || !haAlteracoes} onClick={salvar}>
+              <button type="button" className="permission-save" disabled={salvando || !haAlteracoes || pendenteAcoes || salvandoAcoes} onClick={salvar}>
                 {salvando ? <><Loader2 className="animate-spin" size={18} /> Salvando...</> : <><Save size={18} /> Salvar acessos do usuário</>}
               </button>
             </>
           )}
+          <PermissoesAcoes
+            modo="usuario"
+            usuario={detalhes.usuario}
+            perfis={ROLES}
+            modulos={detalhes.permissions}
+            versao={0}
+            bloqueado={haAlteracoes || salvando}
+            onPendente={onPendenteAcoes}
+            onSalvando={onSalvandoAcoes}
+          />
         </article>
       )}
     </div>
@@ -422,11 +530,15 @@ export default function PermissoesRoles({ onAtualizar }) {
   const [pendente, setPendente] = useState(false);
   const [salvandoUsuario, setSalvandoUsuario] = useState(false);
   const [perfilAberto, setPerfilAberto] = useState(false);
+  const [pendenteAcoes, setPendenteAcoes] = useState(false);
+  const [salvandoAcoes, setSalvandoAcoes] = useState(false);
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false);
 
   const mudarModo = proximoModo => {
     if (modo === proximoModo) return;
-    if (pendente && !window.confirm('Descartar as alterações não salvas?')) return;
+    if ((pendente || pendenteAcoes) && !window.confirm('Descartar as alterações não salvas?')) return;
     setPendente(false);
+    setPendenteAcoes(false);
     if (proximoModo === 'perfil') setPerfilAberto(true);
     setModo(proximoModo);
   };
@@ -442,11 +554,32 @@ export default function PermissoesRoles({ onAtualizar }) {
         </div>
       </div>
       <div className="permissions-tabs" role="group" aria-label="Tipo de controle de acessos">
-        <button type="button" aria-pressed={modo === 'usuario'} disabled={salvandoUsuario} onClick={() => mudarModo('usuario')}>Por usuário</button>
-        <button type="button" aria-pressed={modo === 'perfil'} disabled={salvandoUsuario} onClick={() => mudarModo('perfil')}>Por perfil</button>
+        <button type="button" aria-pressed={modo === 'usuario'} disabled={salvandoUsuario || salvandoAcoes || salvandoPerfil} onClick={() => mudarModo('usuario')}>Por usuário</button>
+        <button type="button" aria-pressed={modo === 'perfil'} disabled={salvandoUsuario || salvandoAcoes || salvandoPerfil} onClick={() => mudarModo('perfil')}>Por perfil</button>
       </div>
-      {modo === 'usuario' && <PermissoesPorUsuario onPendente={setPendente} onSalvando={setSalvandoUsuario} />}
-      {perfilAberto && <div hidden={modo !== 'perfil'}><PermissoesPorPerfil onAtualizar={onAtualizar} /></div>}
+      {modo === 'usuario' && (
+        <PermissoesPorUsuario
+          onPendente={setPendente}
+          onSalvando={setSalvandoUsuario}
+          pendenteAcoes={pendenteAcoes}
+          salvandoAcoes={salvandoAcoes}
+          onPendenteAcoes={setPendenteAcoes}
+          onSalvandoAcoes={setSalvandoAcoes}
+        />
+      )}
+      {perfilAberto && (
+        <div hidden={modo !== 'perfil'}>
+          <PermissoesPorPerfil
+            onAtualizar={onAtualizar}
+            ativo={modo === 'perfil'}
+            pendenteAcoes={pendenteAcoes}
+            salvandoAcoes={salvandoAcoes}
+            onPendenteAcoes={setPendenteAcoes}
+            onSalvandoAcoes={setSalvandoAcoes}
+            onSalvandoPerfil={setSalvandoPerfil}
+          />
+        </div>
+      )}
       <div className="permissions-note">
         O menu não substitui a proteção dos dados no servidor. A liberação de módulos fora do perfil atual depende dessa proteção.
       </div>

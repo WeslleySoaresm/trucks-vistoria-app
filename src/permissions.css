@@ -296,28 +296,119 @@
   opacity: 0.6;
 }
 
-.permissions-user-picker {
-  display: grid;
-  gap: 8px;
-  max-width: 600px;
+.permissions-user-list {
   margin-bottom: 20px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.permissions-user-list__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.permissions-user-list__header h3 {
+  margin: 0;
   color: var(--text);
+  font-family: var(--heading);
+  font-size: 21px;
+}
+
+.permissions-user-list__header p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.permissions-user-search {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 340px);
+  color: var(--text);
+  font-size: 13px;
   font-weight: 700;
 }
 
-.permissions-user-picker select {
+.permissions-user-search input {
   width: 100%;
-  min-height: 48px;
+  min-height: 44px;
+  box-sizing: border-box;
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 9px;
-  background: var(--surface);
+  background: var(--input-bg);
   color: var(--text);
   font: inherit;
 }
 
+.permissions-user-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.permissions-user-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.permissions-user-table th,
+.permissions-user-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.permissions-user-table thead {
+  background: var(--surface-soft);
+  color: var(--text-soft);
+}
+
+.permissions-user-table tbody tr:last-child th,
+.permissions-user-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.permissions-user-select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.permissions-user-select[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.permissions-user-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.permissions-user-empty {
+  margin: 0;
+  padding: 18px;
+  color: var(--muted);
+  text-align: center;
+}
+
 .permissions-user-card {
-  max-width: 760px;
+  max-width: 100%;
 }
 
 .permissions-user-explanation {
@@ -378,6 +469,178 @@
   opacity: 0.5;
 }
 
+.permission-toggle-row:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.permission-actions-panel {
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.permission-actions-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--heading);
+  font-size: 21px;
+}
+
+.permission-actions-heading p,
+.permission-actions-hint {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.permission-actions-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.permission-actions-filters label {
+  display: grid;
+  gap: 6px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.permission-actions-filters input,
+.permission-actions-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font: inherit;
+}
+
+.permission-actions-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.permission-actions-bulk button {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #1d4ed8;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.permission-actions-bulk button:last-child {
+  background: var(--danger);
+}
+
+.permission-actions-bulk button:disabled,
+.permission-action-reset:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.permission-actions-table-scroll {
+  overflow-x: auto;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.permission-actions-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.permission-actions-table th,
+.permission-actions-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.permission-actions-table thead {
+  background: var(--surface-soft);
+  color: var(--text-soft);
+}
+
+.permission-actions-table th:first-child {
+  width: 36%;
+  text-align: left;
+}
+
+.permission-actions-table tbody tr:last-child th,
+.permission-actions-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.permission-actions-table th small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.permission-action-checkbox {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.permission-action-checkbox:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.permission-action-checkbox input {
+  width: 18px;
+  height: 18px;
+  accent-color: #1d4ed8;
+}
+
+.permission-action-reset {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.permission-actions-empty {
+  padding: 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.permission-actions-save {
+  max-width: 280px;
+  margin-top: 16px;
+}
+
 @media (max-width: 800px) {
   .permissions-panel {
     padding: 14px;
@@ -407,5 +670,13 @@
 
   .permission-user-actions {
     align-self: flex-end;
+  }
+
+  .permission-actions-panel {
+    padding: 12px;
+  }
+
+  .permissions-user-list {
+    padding: 12px;
   }
 }

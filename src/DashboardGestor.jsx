@@ -2,8 +2,8 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { BarChart3, Users, Truck, Calendar, Search, ShieldCheck, RefreshCw, FileText, ArrowUp, PieChart, TrendingUp, Activity, Camera } from 'lucide-react';
 import AsyncState from './components/AsyncState';
 import { SkeletonCards, SkeletonTable } from './components/Skeleton';
+import { fetchApiAutenticada } from './utils/api';
 
-const API_URL = "https://trucks-vistoria-app-1.onrender.com/api";
 
 const rotuloStatus = status => {
   const valor = String(status || '').toLowerCase();
@@ -58,7 +58,7 @@ export default function DashboardGestor() {
     setLoading(true);
     setErroCarregamento('');
     try {
-      const response = await fetch(`${API_URL}/Vistoria`);
+      const response = await fetchApiAutenticada('/Vistoria?visao=painel');
       if (!response.ok) throw new Error("Erro ao buscar dados gerenciais");
       const data = await response.json();
 
@@ -71,7 +71,7 @@ export default function DashboardGestor() {
         tipoServico: v.tipoServico || v.TipoServico || 'Geral',
         status: (v.status || v.Status || 'concluida').toLowerCase().trim(),
         equipe: v.equipe || v.Equipe || 'S/E',
-        qtdFotos: v.evidencias || v.Evidencias ? (v.evidencias || v.Evidencias).length : 0
+        qtdFotos: v.qtdFotos ?? 0
       }));
 
       formatados.sort((a, b) => new Date(b.dataRaw) - new Date(a.dataRaw));

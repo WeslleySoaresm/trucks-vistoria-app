@@ -455,6 +455,9 @@ namespace TrucksVistoria.Infrastructure.Migrations
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EmpresaNome")
+                        .HasColumnType("text");
+
                     b.Property<string>("Equipe")
                         .IsRequired()
                         .HasColumnType("text");
@@ -490,6 +493,8 @@ namespace TrucksVistoria.Infrastructure.Migrations
                     b.HasIndex("UsuarioId");
 
                     b.HasIndex("VeiculoPlaca");
+
+                    b.HasIndex("EmpresaNome", "UsuarioId");
 
                     b.ToTable("Vistorias", "MobileTrucks");
                 });

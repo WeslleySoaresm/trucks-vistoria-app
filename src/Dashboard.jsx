@@ -10,8 +10,8 @@ import {
   ResponsiveContainer, Cell
 } from 'recharts';
 import ChecklistKpis from './ChecklistKpis';
+import { fetchApiAutenticada } from './utils/api';
 
-const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
 
 const rotuloStatus = status => {
   const valor = String(status || '').toLowerCase();
@@ -52,7 +52,7 @@ export default function Dashboard() {
     try {
       setLoading(true);
       setErroCarregamento('');
-      const response = await fetch(`${API_URL}/Vistoria`);
+      const response = await fetchApiAutenticada('/Vistoria?visao=dados');
       if (!response.ok) throw new Error("Erro ao buscar dados da API");
       
       const data = await response.json();
@@ -174,7 +174,7 @@ export default function Dashboard() {
   async function executarRemoverVistoria(id) {
     setConfirmacaoModal({ exibir: false, mensagem: '', acaoConfirmar: null });
     try {
-      const response = await fetch(`${API_URL}/Vistoria/${id}`, { method: 'DELETE' });
+      const response = await fetchApiAutenticada(`/Vistoria/${id}?visao=dados`, { method: 'DELETE' });
       if (response.ok) {
         dispararNotificacao('sucesso', 'Registro removido com sucesso!');
         buscarDados();
@@ -206,7 +206,7 @@ export default function Dashboard() {
     setConfirmacaoModal({ exibir: false, mensagem: '', acaoConfirmar: null });
     try {
       setLoading(true);
-      const response = await fetch(`${API_URL}/Vistoria/acoes/excluir-massa`, {
+      const response = await fetchApiAutenticada('/Vistoria/acoes/excluir-massa?visao=dados', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(idsParaExcluir),

@@ -5,8 +5,8 @@ import StoredPhoto from './components/StoredPhoto';
 import AsyncState from './components/AsyncState';
 import { SkeletonCards, SkeletonTable } from './components/Skeleton';
 import { baixarFotoArmazenada } from './utils/storagePhotos';
+import { fetchApiAutenticada } from './utils/api';
 
-const API_URL = "https://trucks-vistoria-app-1.onrender.com/api"; 
 
 export default function DashboardFuncionario({ user }) {
   const [stats, setStats] = useState({ total_vistorias: 0, porcentagem_meta: 0 });
@@ -46,21 +46,13 @@ export default function DashboardFuncionario({ user }) {
     if (!silencioso) setErroCarregamento('');
 
     try {
-      const urlComFiltros = `${API_URL}/Vistoria?usuarioId=${user.id}&pagina=${paginaAlvo}&limite=${ITENS_POR_PAGINA}`;
-      
-      const response = await fetch(urlComFiltros);
+      const response = await fetchApiAutenticada(`/Vistoria?visao=meta&pagina=${paginaAlvo}&limite=${ITENS_POR_PAGINA}`, {}, user.id);
       if (!response.ok) throw new Error("Erro ao conectar com a API");
       
       const data = await response.json();
       const listaBruta = Array.isArray(data) ? data : (data.dados || data.vistorias || []);
 
-      // CORREÇÃO CRUCIAL: Filtra estritamente no front-end para garantir que apenas as vistorias deste funcionário sejam processadas
-      const listaFiltradaPorUsuario = listaBruta.filter(v => {
-        const vId = v.usuarioId || v.UsuarioId || v.usuario_id;
-        return String(vId).trim() === String(user.id).trim();
-      });
-
-      const formatados = listaFiltradaPorUsuario.map(v => {
+      const formatados = listaBruta.map(v => {
         const dataCriacao = v.dataCriacao || v.DataCriacao || v.data_cadastro;
         return {
           id: v.id || v.Id,
@@ -191,7 +183,7 @@ export default function DashboardFuncionario({ user }) {
     if (!window.confirm("Excluir esta vistoria permanentemente?")) return;
     
     try {
-      const response = await fetch(`${API_URL}/Vistoria/${id}`, { method: 'DELETE' });
+      const response = await fetchApiAutenticada(`/Vistoria/${id}?visao=meta`, { method: 'DELETE' }, user?.id);
 
       if (response.ok) {
         dispararNotificacao('sucesso', 'Vistoria excluída!');
